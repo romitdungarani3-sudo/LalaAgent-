@@ -99,7 +99,7 @@ object AgentBrain {
     }
 
     private fun callGemini(apiKey: String, prompt: String): JSONObject {
-        val url = URL("https://googleapis.com")
+        val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=$apiKey")
         val conn = url.openConnection() as HttpURLConnection
         conn.requestMethod = "POST"
         conn.setRequestProperty("Content-Type", "application/json")
@@ -122,7 +122,7 @@ object AgentBrain {
     }
 
     private fun callOpenRouter(apiKey: String, prompt: String): JSONObject {
-        val url = URL("https://openrouter.ai")
+        val url = URL("https://openrouter.ai/api/v1/chat/completions")
         val conn = url.openConnection() as HttpURLConnection
         conn.requestMethod = "POST"
         conn.setRequestProperty("Content-Type", "application/json")
