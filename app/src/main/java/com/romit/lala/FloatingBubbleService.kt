@@ -78,7 +78,7 @@ class FloatingBubbleService : Service() {
                 return false
             }
         })
-        Toast.makeText(this, "Lala Dynamic Bubble ચાલુ થઈ ગયું!", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Lala Dynamic Bubble Started!", Toast.LENGTH_SHORT).show()
     }
 
     override fun onDestroy() {

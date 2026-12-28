@@ -23,7 +23,7 @@ object AgentBrain {
         val apiKey = prefs.getString("api_key", "") ?: ""
 
         if (apiKey.isEmpty()) {
-            onUpdate("ભૂલ: પહેલા API Key સેવ કરો!")
+            onUpdate("Error: Save API Key first!")
             return
         }
 
@@ -31,34 +31,18 @@ object AgentBrain {
             for (step in 1..6) {
                 val service = AgentAccessibilityService.instance
                 if (service == null) {
-                    withContext(Dispatchers.Main) { onUpdate("ભૂલ: Accessibility Service ચાલુ નથી!") }
+                    withContext(Dispatchers.Main) { onUpdate("Error: Enable Accessibility Service first!") }
                     break
                 }
 
                 val currentPkg = service.getCurrentPackage()
                 if (blockedPackages.any { currentPkg.contains(it, ignoreCase = true) }) {
-                    withContext(Dispatchers.Main) { onUpdate("સુરક્ષા લોક: પેમેન્ટ એપ પર Lala AI કામ નહીં કરે.") }
+                    withContext(Dispatchers.Main) { onUpdate("Safety Lock: Payment app blocked.") }
                     break
                 }
 
                 val screenData = service.getScreenElements()
-                val prompt = """
-                    You are Lala AI, an autonomous Android phone agent.
-                    User Goal: "$goal"
-                    Step: $step of 6
-                    Current App Package: "$currentPkg"
-                    Screen Elements: "$screenData"
-
-                    Choose the NEXT SINGLE action to complete the user's goal.
-                    Reply ONLY in valid JSON with one of these formats:
-                    {"action": "OPEN_APP", "value": "app name like YouTube or WhatsApp"}
-                    {"action": "CLICK", "value": "exact button or text on screen"}
-                    {"action": "TYPE", "value": "text to type into search or message box"}
-                    {"action": "SCROLL", "value": ""}
-                    {"action": "BACK", "value": ""}
-                    {"action": "HOME", "value": ""}
-                    {"action": "DONE", "value": "short confirmation message in Gujarati"}
-                """.trimIndent()
+                val prompt = "You are Lala AI, an Android phone agent. Goal: \"$goal\". Step: $step/6. App: \"$currentPkg\". Screen: \"$screenData\". Reply ONLY valid JSON: {\"action\": \"OPEN_APP|CLICK|TYPE|SCROLL|BACK|HOME|DONE\", \"value\": \"target or reply\"}"
 
                 try {
                     val responseJson = if (provider == "OPENROUTER") {
@@ -71,7 +55,7 @@ object AgentBrain {
                     val value = responseJson.optString("value", "")
 
                     withContext(Dispatchers.Main) {
-                        onUpdate("સ્ટેપ $step: $action -> $value")
+                        onUpdate("Step $step: $action -> $value")
                     }
 
                     when (action) {
@@ -82,13 +66,13 @@ object AgentBrain {
                         "BACK" -> service.goBack()
                         "HOME" -> service.goHome()
                         "DONE" -> {
-                            withContext(Dispatchers.Main) { onUpdate("પૂર્ણ: $value") }
+                            withContext(Dispatchers.Main) { onUpdate("Done: $value") }
                             break
                         }
                     }
                     delay(2200)
                 } catch (e: Exception) {
-                    withContext(Dispatchers.Main) { onUpdate("ભૂલ: ${e.message}") }
+                    withContext(Dispatchers.Main) { onUpdate("Error: ${e.message}") }
                     break
                 }
             }

@@ -51,7 +51,7 @@ class MainActivity : AppCompatActivity() {
                 .putString("provider", selected)
                 .putString("api_key", etApiKey.text.toString().trim())
                 .apply()
-            Toast.makeText(this, "$selected API Key સેવ થઈ ગઈ!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "$selected API Key Saved!", Toast.LENGTH_SHORT).show()
         }
 
         findViewById<Button>(R.id.btnAccessibility).setOnClickListener {
@@ -96,16 +96,17 @@ class MainActivity : AppCompatActivity() {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "gu-IN")
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Lala ને ગુજરાતી અથવા અંગ્રેજીમાં કમાન્ડ આપો...")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak command to Lala...")
         }
         voiceLauncher.launch(intent)
     }
 
     private fun runAgent(goal: String) {
-        tvLog.text = "લક્ષ્ય: $goal\nLala વિચારી રહ્યો છે..."
+        tvLog.text = "Goal: $goal
+Lala is thinking..."
         AgentBrain.executeGoal(this, goal) { status ->
-            tvLog.append("\n$status")
+            tvLog.append("
+$status")
         }
     }
 }
-EOF git config --global user.email "romitdungarani3@gmail.com" && git config --global user.name "romitdungarani3-sudo" && git init && git add . && git commit -m "Lala AI Agent" && git branch -M main && git remote remove origin 2>/dev/null; git remote add origin https://github.com && git push -u origin main 
