@@ -42,7 +42,7 @@ object AgentBrain {
                 }
 
                 val screenData = service.getScreenElements()
-                val prompt = "You are Lala AI, an Android phone agent. Goal: \"$goal\". Step: $step/6. App: \"$currentPkg\". Screen: \"$screenData\". Reply ONLY valid JSON: {\"action\": \"OPEN_APP|CLICK|TYPE|SCROLL|BACK|HOME|DONE\", \"value\": \"target or reply\"}"
+                val prompt = "You are Lala AI, an Android phone agent. Goal: $goal. Step: $step/6. App: $currentPkg. Screen: $screenData. Reply ONLY valid JSON with keys action and value."
 
                 try {
                     val responseJson = if (provider == "OPENROUTER") {
