@@ -11,9 +11,9 @@ jobs:
           java-version: 17
       - name: Build Debug APK
         run: |
-          gradle wrapper
+          gradle wrapper --gradle-version 8.5
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: LalaAgent-iOS-APK
