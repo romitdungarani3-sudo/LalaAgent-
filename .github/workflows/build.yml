@@ -9,7 +9,6 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Build Debug APK
         run: |
           gradle wrapper
@@ -19,3 +18,4 @@ jobs:
         with:
           name: LalaAgent-iOS-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+EOF 
