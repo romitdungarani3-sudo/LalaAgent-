@@ -42,7 +42,7 @@ object AgentBrain {
                 }
 
                 val screenData = service.getScreenElements()
-                val prompt = "You are Lala AI, an Android phone agent. Goal: $goal. Step: $step/6. App: $currentPkg. Screen: $screenData. Reply ONLY valid JSON with keys action (OPEN_APP, CLICK, TYPE, SCROLL, BACK, HOME, DONE) and value."
+                val prompt = "You are Lala AI, an Android phone operator. User Goal: $goal. Step: $step/6. Current App: $currentPkg. Screen Elements: $screenData. Rules: If target app like YouTube is not open yet, use OPEN_APP with English app name (e.g. YouTube). If search icon is visible, CLICK Search. If search input box is visible, TYPE the search query. Reply ONLY raw JSON: {\"action\": \"OPEN_APP|CLICK|TYPE|SCROLL|BACK|HOME|DONE\", \"value\": \"target\"}"
 
                 try {
                     val responseJson = if (provider == "OPENROUTER") {
@@ -70,7 +70,7 @@ object AgentBrain {
                             break
                         }
                     }
-                    delay(2200)
+                    delay(2500)
                 } catch (e: Exception) {
                     withContext(Dispatchers.Main) { onUpdate("Error: " + e.message) }
                     break
@@ -98,8 +98,17 @@ object AgentBrain {
         }
     }
 
+    private fun extractJson(text: String): JSONObject {
+        val start = text.indexOf("{")
+        val end = text.lastIndexOf("}")
+        if (start != -1 && end != -1 && end > start) {
+            return JSONObject(text.substring(start, end + 1))
+        }
+        throw Exception("Invalid AI reply: $text")
+    }
+
     private fun callGemini(apiKey: String, prompt: String): JSONObject {
-        val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + apiKey)
+        val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey)
         val conn = url.openConnection() as HttpURLConnection
         conn.requestMethod = "POST"
         conn.setRequestProperty("Content-Type", "application/json")
@@ -112,13 +121,16 @@ object AgentBrain {
         }
 
         conn.outputStream.use { it.write(body.toString().toByteArray()) }
-        val res = conn.inputStream.bufferedReader().readText()
+        val code = conn.responseCode
+        val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+        val res = stream?.bufferedReader()?.readText() ?: "HTTP $code"
+        if (code !in 200..299) throw Exception("Gemini HTTP $code: $res")
+
         val raw = JSONObject(res)
             .getJSONArray("candidates").getJSONObject(0)
             .getJSONObject("content").getJSONArray("parts")
             .getJSONObject(0).getString("text")
-            .replace("```json", "").replace("```", "").trim()
-        return JSONObject(raw)
+        return extractJson(raw)
     }
 
     private fun callOpenRouter(apiKey: String, prompt: String): JSONObject {
@@ -130,7 +142,7 @@ object AgentBrain {
         conn.doOutput = true
 
         val body = JSONObject().apply {
-            put("model", "meta-llama/llama-3.3-70b-instruct:free")
+            put("model", "openrouter/free")
             put("messages", JSONArray().put(JSONObject().apply {
                 put("role", "user")
                 put("content", prompt)
@@ -138,11 +150,14 @@ object AgentBrain {
         }
 
         conn.outputStream.use { it.write(body.toString().toByteArray()) }
-        val res = conn.inputStream.bufferedReader().readText()
+        val code = conn.responseCode
+        val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+        val res = stream?.bufferedReader()?.readText() ?: "HTTP $code"
+        if (code !in 200..299) throw Exception("OpenRouter HTTP $code: $res")
+
         val raw = JSONObject(res)
             .getJSONArray("choices").getJSONObject(0)
             .getJSONObject("message").getString("content")
-            .replace("```json", "").replace("```", "").trim()
-        return JSONObject(raw)
+        return extractJson(raw)
     }
 }
