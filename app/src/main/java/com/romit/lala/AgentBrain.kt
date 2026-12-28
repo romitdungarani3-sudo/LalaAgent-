@@ -42,7 +42,7 @@ object AgentBrain {
                 }
 
                 val screenData = service.getScreenElements()
-                val prompt = "You are Lala AI, an Android phone agent. Goal: $goal. Step: $step/6. App: $currentPkg. Screen: $screenData. Reply ONLY valid JSON with keys action and value."
+                val prompt = "You are Lala AI, an Android phone agent. Goal: $goal. Step: $step/6. App: $currentPkg. Screen: $screenData. Reply ONLY valid JSON with keys action (OPEN_APP, CLICK, TYPE, SCROLL, BACK, HOME, DONE) and value."
 
                 try {
                     val responseJson = if (provider == "OPENROUTER") {
@@ -72,7 +72,7 @@ object AgentBrain {
                     }
                     delay(2200)
                 } catch (e: Exception) {
-                    withContext(Dispatchers.Main) { onUpdate("Error: ${e.message}") }
+                    withContext(Dispatchers.Main) { onUpdate("Error: " + e.message) }
                     break
                 }
             }
@@ -99,7 +99,7 @@ object AgentBrain {
     }
 
     private fun callGemini(apiKey: String, prompt: String): JSONObject {
-        val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=$apiKey")
+        val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + apiKey)
         val conn = url.openConnection() as HttpURLConnection
         conn.requestMethod = "POST"
         conn.setRequestProperty("Content-Type", "application/json")
@@ -126,7 +126,7 @@ object AgentBrain {
         val conn = url.openConnection() as HttpURLConnection
         conn.requestMethod = "POST"
         conn.setRequestProperty("Content-Type", "application/json")
-        conn.setRequestProperty("Authorization", "Bearer $apiKey")
+        conn.setRequestProperty("Authorization", "Bearer " + apiKey)
         conn.doOutput = true
 
         val body = JSONObject().apply {
