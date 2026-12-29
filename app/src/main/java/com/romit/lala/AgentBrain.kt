@@ -182,7 +182,7 @@ object AgentBrain {
                     val cleanNum = num.replace(Regex("[^0-9]"), "")
                     val finalNum = if (cleanNum.length == 10) "91$cleanNum" else cleanNum
                     VoiceSpeaker.speak(context, "Ji sir, WhatsApp par $contact ko message bhej raha hoon.")
-                    val u = Uri.parse("https://whatsapp.com" + URLEncoder.encode(msg, "UTF-8"))
+                    val u = Uri.parse("https://wa.me/$finalNum?text=" + URLEncoder.encode(msg, "UTF-8"))
                     context.startActivity(Intent(Intent.ACTION_VIEW, u).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); setPackage("com.whatsapp") })
                     if (srv != null) Handler(Looper.getMainLooper()).postDelayed({ srv.clickByText("Send") }, 1800)
                     onUpdate("Done: WhatsApp -> $contact")

@@ -367,4 +367,4 @@ class FloatingBubbleService : Service(), SensorEventListener {
         sm?.unregisterListener(this); sr?.destroy(); anim?.cancel()
         if (::bv.isInitialized) wm.removeView(bv); if (::ev.isInitialized) wm.removeView(ev); if (::cursorView.isInitialized) wm.removeView(cursorView)
     }
-}
+
