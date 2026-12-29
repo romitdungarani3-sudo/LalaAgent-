@@ -273,7 +273,7 @@ object AgentBrain {
                         "HOME" -> s.goHome()
                         "DONE" -> { withContext(Dispatchers.Main) { onUpdate("Done: $say") }; break }
                     }
-                    delay(600)
+                    delay(320)
                 } catch (e: Exception) {
                     withContext(Dispatchers.Main) { onUpdate("Error: " + e.message) }; break
                 }
@@ -323,7 +323,8 @@ object AgentBrain {
 
     private fun callGem(k: String, pr: String): JSONObject {
         val c = (URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + k).openConnection() as HttpURLConnection).apply { requestMethod = "POST"; setRequestProperty("Content-Type", "application/json"); doOutput = true }
-        val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", pr)))))
+        val genCfg = JSONObject().put("temperature", 0.1).put("maxOutputTokens", 120).put("thinkingConfig", JSONObject().put("thinkingBudget", 0))
+        val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", pr))))).put("generationConfig", genCfg)
         c.outputStream.use { it.write(b.toString().toByteArray()) }
         val code = c.responseCode
         val res = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
