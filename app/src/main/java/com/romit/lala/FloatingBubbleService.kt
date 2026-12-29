@@ -115,7 +115,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
                                 undockFromEdge()
                                 startActivity(Intent(this@FloatingBubbleService, MainActivity::class.java).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
                             } else {
-                                activateBubbleForCommand(true)
+                                wakeUpScreen(); activateBubbleForCommand(true)
                             }
                         } else {
                             scheduleAutoDock()
@@ -267,12 +267,27 @@ class FloatingBubbleService : Service(), SensorEventListener {
         mainHandler.postDelayed({ cursorView.visibility = View.GONE }, 1400)
     }
 
+
+    private fun wakeUpScreen() {
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            if (!pm.isInteractive) {
+                @Suppress("DEPRECATION")
+                val wl = pm.newWakeLock(
+                    PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP or PowerManager.ON_AFTER_RELEASE,
+                    "LalaAI:ShakeWakeLock"
+                )
+                wl.acquire(4000L)
+            }
+        } catch (_: Exception) {}
+    }
+
     override fun onSensorChanged(e: SensorEvent?) {
         if (e?.sensor?.type == Sensor.TYPE_ACCELEROMETER) {
             val g = sqrt(((e.values[0]/9.81f)*(e.values[0]/9.81f) + (e.values[1]/9.81f)*(e.values[1]/9.81f) + (e.values[2]/9.81f)*(e.values[2]/9.81f)).toDouble()).toFloat()
             if (g > 2.3f && System.currentTimeMillis() - lastShake > 2000 && !isActiveCommandMode) {
                 lastShake = System.currentTimeMillis()
-                activateBubbleForCommand(true)
+                wakeUpScreen(); activateBubbleForCommand(true)
             }
         }
     }
@@ -339,7 +354,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
                                 showSideCard(true, extraCmd)
                                 runFinalCommand(extraCmd)
                             } else {
-                                activateBubbleForCommand(true)
+                                wakeUpScreen(); activateBubbleForCommand(true)
                             }
                         } else {
                             mainHandler.postDelayed({ restartRecognizer() }, 300)
