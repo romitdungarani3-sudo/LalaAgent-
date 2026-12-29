@@ -92,6 +92,15 @@ class MainActivity : AppCompatActivity() {
                 "• Memory: Yaad rakh [info] | Memory bata | Memory clear"
         }
 
+
+        val etOwner = findViewById<EditText>(R.id.etOwnerCode)
+        etOwner.setText(prefs.getString("master_code", ""))
+        findViewById<Button>(R.id.btnSaveOwner).setOnClickListener {
+            val code = etOwner.text.toString().trim()
+            prefs.edit().putString("master_code", code).putBoolean("bot_unlocked", code.isEmpty()).apply()
+            Toast.makeText(this, if (code.isNotEmpty()) "Master Lock Active! Speak code to unlock." else "Master Lock Removed", Toast.LENGTH_SHORT).show()
+        }
+
         findViewById<Button>(R.id.btnSaveKey).setOnClickListener {
             prefs.edit().putString("provider", "GEMINI").putString("api_key", etApiKey.text.toString().trim()).apply()
             Toast.makeText(this, "Gemini 3.5 Lite Key Saved!", Toast.LENGTH_SHORT).show()

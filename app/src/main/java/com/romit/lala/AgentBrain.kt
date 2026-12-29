@@ -35,6 +35,32 @@ object AgentBrain {
         val srv = AgentAccessibilityService.instance
         val prefs = context.getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
 
+        // Master Owner Security Lock Check
+        val masterCode = prefs.getString("master_code", "") ?: ""
+        var isUnlocked = prefs.getBoolean("bot_unlocked", true)
+
+        if (masterCode.isNotEmpty()) {
+            if (lower.contains("lock ho ja") || lower.contains("bot lock") || lower.contains("lock kar")) {
+                prefs.edit().putBoolean("bot_unlocked", false).apply()
+                VoiceSpeaker.speak(context, "Ji malik, Lala AI lock ho gaya hai.")
+                onUpdate("🔒 Bot Locked by Master")
+                return
+            }
+            if (!isUnlocked) {
+                if (lower.contains(masterCode.lowercase())) {
+                    prefs.edit().putBoolean("bot_unlocked", true).apply()
+                    VoiceSpeaker.speak(context, "Swagat hai malik! Lala AI unlock ho gaya hai. Hukam kijiye.")
+                    onUpdate("🔓 Master Verified! Ready.")
+                    return
+                } else {
+                    VoiceSpeaker.speak(context, "Access denied! Pehle malik ka secret code boliye.")
+                    onUpdate("🔒 Locked: Speak Secret Code")
+                    return
+                }
+            }
+        }
+
+
 
         if (lower.contains("wake word") || lower.contains("hey lala")) {
             if (lower.contains("off") || lower.contains("band")) {
