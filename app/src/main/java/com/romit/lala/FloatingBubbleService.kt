@@ -1,19 +1,33 @@
 package com.romit.lala
 
-import android.animation.*
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.graphics.*
+import android.graphics.Color
+import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.os.*
-import android.speech.*
-import android.view.*
-import android.widget.*
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.TextView
+import android.widget.Toast
 import kotlin.math.sqrt
 
 class FloatingBubbleService : Service(), SensorEventListener {
@@ -38,7 +52,6 @@ class FloatingBubbleService : Service(), SensorEventListener {
         VoiceSpeaker.init(this)
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
 
-        // Shake Sensor Setup (Shake to Talk anywhere)
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
             sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
@@ -46,7 +59,6 @@ class FloatingBubbleService : Service(), SensorEventListener {
 
         val flag = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
 
-        // 1. RGB Glowing Edge Light
         edgeView = View(this)
         val bd = GradientDrawable().apply {
             setColor(Color.TRANSPARENT)
@@ -69,7 +81,6 @@ class FloatingBubbleService : Service(), SensorEventListener {
             addUpdateListener { bd.setStroke(16, it.animatedValue as Int) }
         }
 
-        // 2. Center Headphone Listening Overlay (Momo Style)
         listenOverlay = LayoutInflater.from(this).inflate(R.layout.layout_listening_overlay, null)
         tvLiveTranscript = listenOverlay.findViewById(R.id.tvLiveTranscript)
         listenOverlay.findViewById<Button>(R.id.btnDoneListen).setOnClickListener {
@@ -84,7 +95,6 @@ class FloatingBubbleService : Service(), SensorEventListener {
         listenOverlay.visibility = View.GONE
         wm.addView(listenOverlay, WindowManager.LayoutParams(-1, -1, flag, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT))
 
-        // 3. Floating Cute Character Bubble
         bubbleView = LayoutInflater.from(this).inflate(R.layout.layout_floating_bubble, null)
         tvBubbleBtn = bubbleView.findViewById(R.id.tvBubbleBtn)
         tvStatusCard = bubbleView.findViewById(R.id.tvStatusCard)
@@ -141,7 +151,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
             val x = event.values[0] / SensorManager.GRAVITY_EARTH
             val y = event.values[1] / SensorManager.GRAVITY_EARTH
             val z = event.values[2] / SensorManager.GRAVITY_EARTH
-            val gForce = sqrt(x * x + y * y + z * z)
+            val gForce = sqrt((x * x + y * y + z * z).toDouble()).toFloat()
             if (gForce > 2.3f) {
                 val now = System.currentTimeMillis()
                 if (now - lastShakeTime > 2000 && !listening) {
