@@ -2,11 +2,13 @@ package com.romit.lala
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import kotlinx.coroutines.*
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 
 object AgentBrain {
 
@@ -19,69 +21,155 @@ object AgentBrain {
 
     fun executeGoal(context: Context, goal: String, onUpdate: (String) -> Unit) {
         VoiceSpeaker.init(context)
+        val lower = goal.lowercase()
+
+        // 1. Instant Offline Search on YouTube (No API quota needed, 0.1s speed)
+        if (lower.contains("સર્ચ") || lower.contains("search")) {
+            val cleanQuery = goal
+                .replace("youtube", "", ignoreCase = true)
+                .replace("યુટ્યુબ", "")
+                .replace("ઓપન કરો અને", "")
+                .replace("ઓપન કર અને", "")
+                .replace("ઓપન", "")
+                .replace("ખોલ", "")
+                .replace("સર્ચ કરો", "")
+                .replace("સર્ચ કર", "")
+                .replace("સર્ચ", "")
+                .replace("search", "", ignoreCase = true)
+                .trim()
+            if (cleanQuery.isNotEmpty()) {
+                VoiceSpeaker.speak(context, "જી સર, $cleanQuery સર્ચ કરું છું.")
+                searchYouTubeDirect(context, cleanQuery)
+                onUpdate("Done: જી સર, $cleanQuery સર્ચ કર્યું.")
+                return
+            }
+        }
+
+        // 2. Instant Offline App Open (No API quota needed)
+        if (lower.contains("ઓપન") || lower.contains("ખોલ") || lower.contains("open")) {
+            val appTarget = goal
+                .replace("ઓપન કરો", "")
+                .replace("ઓપન કર", "")
+                .replace("ઓપન", "")
+                .replace("ખોલો", "")
+                .replace("ખોલ", "")
+                .replace("open", "", ignoreCase = true)
+                .trim()
+            if (appTarget.isNotEmpty() && openAppByName(context, appTarget)) {
+                VoiceSpeaker.speak(context, "જી સર, $appTarget ઓપન કરું છું.")
+                onUpdate("Done: જી સર, $appTarget ઓપન કર્યું.")
+                return
+            }
+        }
+
+        // 3. Instant Scroll / Home / Back
+        val service = AgentAccessibilityService.instance
+        if (service != null) {
+            if (lower.contains("સ્ક્રોલ") || lower.contains("નીચે") || lower.contains("scroll")) {
+                VoiceSpeaker.speak(context, "જી સર, નીચે સ્ક્રોલ કરું છું.")
+                service.scrollDown()
+                onUpdate("Done: સ્ક્રોલ કર્યું.")
+                return
+            }
+            if (lower.contains("હોમ") || lower.contains("home")) {
+                VoiceSpeaker.speak(context, "જી સર, હોમ સ્ક્રીન પર જાઉં છું.")
+                service.goHome()
+                onUpdate("Done: હોમ.")
+                return
+            }
+            if (lower.contains("પાછળ") || lower.contains("બેક") || lower.contains("back")) {
+                VoiceSpeaker.speak(context, "જી સર, પાછળ જાઉં છું.")
+                service.goBack()
+                onUpdate("Done: બેક.")
+                return
+            }
+        }
+
+        // 4. AI Agent Mode for complex screen clicks/typing
         val prefs = context.getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
         val provider = prefs.getString("provider", "GEMINI") ?: "GEMINI"
         val apiKey = prefs.getString("api_key", "") ?: ""
 
         if (apiKey.isEmpty()) {
+            VoiceSpeaker.speak(context, "સર, પહેલા API Key સેવ કરો.")
             onUpdate("Error: Save API Key first!")
             return
         }
 
         CoroutineScope(Dispatchers.IO).launch {
-            for (step in 1..6) {
-                val service = AgentAccessibilityService.instance
-                if (service == null) {
-                    withContext(Dispatchers.Main) { onUpdate("Error: Enable Accessibility Service first!") }
+            for (step in 1..5) {
+                val srv = AgentAccessibilityService.instance
+                if (srv == null) {
+                    withContext(Dispatchers.Main) {
+                        VoiceSpeaker.speak(context, "સર, Accessibility ચાલુ કરો.")
+                        onUpdate("Error: Enable Accessibility first!")
+                    }
                     break
                 }
 
-                val currentPkg = service.getCurrentPackage()
+                val currentPkg = srv.getCurrentPackage()
                 if (blockedPackages.any { currentPkg.contains(it, ignoreCase = true) }) {
-                    withContext(Dispatchers.Main) { onUpdate("Safety Lock: Payment app blocked.") }
+                    withContext(Dispatchers.Main) {
+                        VoiceSpeaker.speak(context, "સુરક્ષા માટે પેમેન્ટ એપ બ્લોક છે સર.")
+                        onUpdate("Safety Lock: Payment app blocked.")
+                    }
                     break
                 }
 
-                val screenData = service.getScreenElements()
-                val prompt = "You are Lala AI, an Android phone operator. User Goal: $goal. Step: $step/6. Current App: $currentPkg. Screen Elements: $screenData. Rules: If target app like YouTube is not open yet, use OPEN_APP with English app name (e.g. YouTube). If search icon is visible, CLICK Search. If search input box is visible, TYPE the search query. Reply ONLY raw JSON: {\"action\": \"OPEN_APP|CLICK|TYPE|SCROLL|BACK|HOME|DONE\", \"value\": \"target\"}"
+                val screenData = srv.getScreenElements()
+                val prompt = "You are Lala AI, Romit polite Android assistant. Goal: $goal. Step: $step/5. App: $currentPkg. Screen: $screenData. Reply ONLY raw JSON: {\"action\": \"CLICK|TYPE|SCROLL|BACK|HOME|DONE\", \"value\": \"target\", \"say\": \"જી સર, ...\"}"
 
                 try {
-                    val responseJson = if (provider == "OPENROUTER") {
-                        callOpenRouter(apiKey, prompt)
-                    } else {
-                        callGemini(apiKey, prompt)
-                    }
-
+                    val responseJson = if (provider == "OPENROUTER") callOpenRouter(apiKey, prompt) else callGemini(apiKey, prompt)
                     val action = responseJson.getString("action")
                     val value = responseJson.optString("value", "")
+                    val sayText = responseJson.optString("say", "જી સર, કરું છું.")
 
                     withContext(Dispatchers.Main) {
-                        if (step == 1) VoiceSpeaker.speak(context, "જી સર, ઓપન કરું છું")
-                        onUpdate("Step $step: $action -> $value")
+                        if (step == 1 || action == "DONE") VoiceSpeaker.speak(context, sayText)
+                        onUpdate("Step $step: $sayText")
                     }
 
                     when (action) {
-                        "OPEN_APP" -> openAppByName(context, value)
-                        "CLICK" -> service.clickByText(value)
-                        "TYPE" -> service.typeText(value)
-                        "SCROLL" -> service.scrollDown()
-                        "BACK" -> service.goBack()
-                        "HOME" -> service.goHome()
+                        "CLICK" -> srv.clickByText(value)
+                        "TYPE" -> srv.typeAndSubmit(value)
+                        "SCROLL" -> srv.scrollDown()
+                        "BACK" -> srv.goBack()
+                        "HOME" -> srv.goHome()
                         "DONE" -> {
-                            withContext(Dispatchers.Main) { onUpdate("Done: $value") }
+                            withContext(Dispatchers.Main) { onUpdate("Done: $sayText") }
                             break
                         }
                     }
-                    delay(2500)
+                    delay(1200)
                 } catch (e: Exception) {
-                    withContext(Dispatchers.Main) { onUpdate("Error: " + e.message) }
+                    withContext(Dispatchers.Main) {
+                        VoiceSpeaker.speak(context, "માફ કરશો સર, API લિમિટ પૂરી થઈ છે.")
+                        onUpdate("Error: " + e.message)
+                    }
                     break
                 }
             }
         }
     }
 
-    private fun openAppByName(context: Context, appName: String) {
+    private fun searchYouTubeDirect(context: Context, query: String) {
+        val encoded = URLEncoder.encode(query, "UTF-8")
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + encoded)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            setPackage("com.google.android.youtube")
+        }
+        try {
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            val fallback = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + encoded)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(fallback)
+        }
+    }
+
+    private fun openAppByName(context: Context, appName: String): Boolean {
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN, null).apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
@@ -94,44 +182,38 @@ object AgentBrain {
                 launchIntent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 if (launchIntent != null) {
                     context.startActivity(launchIntent)
-                    return
+                    return true
                 }
             }
         }
+        return false
     }
 
     private fun extractJson(text: String): JSONObject {
         val start = text.indexOf("{")
         val end = text.lastIndexOf("}")
-        if (start != -1 && end != -1 && end > start) {
-            return JSONObject(text.substring(start, end + 1))
-        }
-        throw Exception("Invalid AI reply: $text")
+        if (start != -1 && end != -1 && end > start) return JSONObject(text.substring(start, end + 1))
+        throw Exception("Invalid AI reply")
     }
 
     private fun callGemini(apiKey: String, prompt: String): JSONObject {
-        val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey)
+        val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey)
         val conn = url.openConnection() as HttpURLConnection
         conn.requestMethod = "POST"
         conn.setRequestProperty("Content-Type", "application/json")
+        conn.connectTimeout = 8000
+        conn.readTimeout = 8000
         conn.doOutput = true
-
         val body = JSONObject().apply {
             put("contents", JSONArray().put(JSONObject().apply {
                 put("parts", JSONArray().put(JSONObject().put("text", prompt)))
             }))
         }
-
         conn.outputStream.use { it.write(body.toString().toByteArray()) }
         val code = conn.responseCode
-        val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-        val res = stream?.bufferedReader()?.readText() ?: "HTTP $code"
+        val res = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.readText() ?: "HTTP $code"
         if (code !in 200..299) throw Exception("Gemini HTTP $code: $res")
-
-        val raw = JSONObject(res)
-            .getJSONArray("candidates").getJSONObject(0)
-            .getJSONObject("content").getJSONArray("parts")
-            .getJSONObject(0).getString("text")
+        val raw = JSONObject(res).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
         return extractJson(raw)
     }
 
@@ -141,8 +223,9 @@ object AgentBrain {
         conn.requestMethod = "POST"
         conn.setRequestProperty("Content-Type", "application/json")
         conn.setRequestProperty("Authorization", "Bearer " + apiKey)
+        conn.connectTimeout = 8000
+        conn.readTimeout = 8000
         conn.doOutput = true
-
         val body = JSONObject().apply {
             put("model", "openrouter/free")
             put("messages", JSONArray().put(JSONObject().apply {
@@ -150,16 +233,11 @@ object AgentBrain {
                 put("content", prompt)
             }))
         }
-
         conn.outputStream.use { it.write(body.toString().toByteArray()) }
         val code = conn.responseCode
-        val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-        val res = stream?.bufferedReader()?.readText() ?: "HTTP $code"
+        val res = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.readText() ?: "HTTP $code"
         if (code !in 200..299) throw Exception("OpenRouter HTTP $code: $res")
-
-        val raw = JSONObject(res)
-            .getJSONArray("choices").getJSONObject(0)
-            .getJSONObject("message").getString("content")
+        val raw = JSONObject(res).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
         return extractJson(raw)
     }
 }

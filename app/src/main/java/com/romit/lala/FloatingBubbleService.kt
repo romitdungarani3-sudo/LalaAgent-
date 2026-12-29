@@ -4,25 +4,35 @@ import android.app.Service
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Build
+import android.os.Bundle
 import android.os.IBinder
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.TextView
 import android.widget.Toast
 
 class FloatingBubbleService : Service() {
 
     private lateinit var windowManager: WindowManager
     private lateinit var bubbleView: View
+    private lateinit var tvBubbleBtn: TextView
+    private var speechRecognizer: SpeechRecognizer? = null
+    private var isListening = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
+        VoiceSpeaker.init(this)
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         bubbleView = LayoutInflater.from(this).inflate(R.layout.layout_floating_bubble, null)
+        tvBubbleBtn = bubbleView.findViewById(R.id.tvBubbleBtn)
 
         val layoutFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -42,6 +52,7 @@ class FloatingBubbleService : Service() {
         }
 
         windowManager.addView(bubbleView, params)
+        setupSpeechRecognizer()
 
         bubbleView.setOnTouchListener(object : View.OnTouchListener {
             private var initialX = 0
@@ -65,12 +76,8 @@ class FloatingBubbleService : Service() {
                         return true
                     }
                     MotionEvent.ACTION_UP -> {
-                        if (Math.abs(event.rawX - initialTouchX) < 10 && Math.abs(event.rawY - initialTouchY) < 10) {
-                            val launchIntent = Intent(this@FloatingBubbleService, MainActivity::class.java).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                putExtra("AUTO_VOICE", true)
-                            }
-                            startActivity(launchIntent)
+                        if (Math.abs(event.rawX - initialTouchX) < 12 && Math.abs(event.rawY - initialTouchY) < 12) {
+                            toggleListening()
                         }
                         return true
                     }
@@ -78,11 +85,72 @@ class FloatingBubbleService : Service() {
                 return false
             }
         })
-        Toast.makeText(this, "Lala Dynamic Bubble Started!", Toast.LENGTH_SHORT).show()
+        VoiceSpeaker.speak(this, "જી સર, લાલા એઆઈ તૈયાર છે.")
+    }
+
+    private fun setupSpeechRecognizer() {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) return
+        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
+            setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {
+                    isListening = true
+                    tvBubbleBtn.text = "🎙️ બોલો સર..."
+                }
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {
+                    isListening = false
+                    tvBubbleBtn.text = "⏳ સમજું છું..."
+                }
+                override fun onError(error: Int) {
+                    isListening = false
+                    tvBubbleBtn.text = "✦ Lala AI"
+                }
+                override fun onResults(results: Bundle?) {
+                    isListening = false
+                    val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    val command = matches?.firstOrNull() ?: ""
+                    if (command.isNotEmpty()) {
+                        tvBubbleBtn.text = "⚡ $command"
+                        AgentBrain.executeGoal(this@FloatingBubbleService, command) { status ->
+                            if (status.startsWith("Done") || status.startsWith("Error") || status.startsWith("Safety")) {
+                                tvBubbleBtn.text = "✦ Lala AI"
+                            }
+                        }
+                    } else {
+                        tvBubbleBtn.text = "✦ Lala AI"
+                    }
+                }
+                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+        }
+    }
+
+    private fun toggleListening() {
+        if (speechRecognizer == null) setupSpeechRecognizer()
+        if (isListening) {
+            speechRecognizer?.stopListening()
+            isListening = false
+            tvBubbleBtn.text = "✦ Lala AI"
+            return
+        }
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "gu-IN")
+        }
+        try {
+            speechRecognizer?.startListening(intent)
+        } catch (e: Exception) {
+            tvBubbleBtn.text = "✦ Lala AI"
+            Toast.makeText(this, "Mic પરવાનગી Lala AI એપમાંથી આપો", Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        speechRecognizer?.destroy()
         if (::bubbleView.isInitialized) windowManager.removeView(bubbleView)
     }
 }
