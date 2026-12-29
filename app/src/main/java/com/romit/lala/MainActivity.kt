@@ -12,19 +12,39 @@ import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
+import java.io.File
+import java.io.FileOutputStream
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var tvLog: TextView
     private lateinit var etApiKey: EditText
     private lateinit var etCommand: EditText
-    private lateinit var rgProvider: RadioGroup
 
     private val voiceLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         if (res.resultCode == RESULT_OK && res.data != null) {
             val txt = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: ""
             etCommand.setText(txt)
             runAgent(txt)
+        }
+    }
+
+    private val photoPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                val dest = File(filesDir, "custom_bubble.jpg")
+                contentResolver.openInputStream(uri)?.use { inp ->
+                    FileOutputStream(dest).use { out -> inp.copyTo(out) }
+                }
+                getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).edit()
+                    .putInt("bubble_style", 5)
+                    .putString("bubble_photo", dest.absolutePath)
+                    .apply()
+                FloatingBubbleService.refreshAppearance()
+                Toast.makeText(this, "Custom Photo Set!", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -36,18 +56,44 @@ class MainActivity : AppCompatActivity() {
         etApiKey = findViewById(R.id.etApiKey)
         etCommand = findViewById(R.id.etCommand)
         tvLog = findViewById(R.id.tvLog)
-        rgProvider = findViewById(R.id.rgProvider)
 
         val prefs = getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
         etApiKey.setText(prefs.getString("api_key", ""))
-        if (prefs.getString("provider", "GEMINI") == "OPENROUTER") {
-            findViewById<RadioButton>(R.id.rbOpenRouter).isChecked = true
-        }
 
         findViewById<Button>(R.id.btnSaveKey).setOnClickListener {
-            val sel = "GEMINI"
-            prefs.edit().putString("provider", sel).putString("api_key", etApiKey.text.toString().trim()).apply()
-            Toast.makeText(this, "$sel Saved!", Toast.LENGTH_SHORT).show()
+            prefs.edit().putString("provider", "GEMINI").putString("api_key", etApiKey.text.toString().trim()).apply()
+            Toast.makeText(this, "Gemini Key Saved!", Toast.LENGTH_SHORT).show()
+        }
+
+        val setStyle = { style: Int ->
+            prefs.edit().putInt("bubble_style", style).apply()
+            FloatingBubbleService.refreshAppearance()
+            Toast.makeText(this, "Design $style Applied!", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<Button>(R.id.btnStyle1).setOnClickListener { setStyle(1) }
+        findViewById<Button>(R.id.btnStyle2).setOnClickListener { setStyle(2) }
+        findViewById<Button>(R.id.btnStyle3).setOnClickListener { setStyle(3) }
+        findViewById<Button>(R.id.btnStyle4).setOnClickListener { setStyle(4) }
+
+        val tvSize = findViewById<TextView>(R.id.tvSizeLabel)
+        val sbSize = findViewById<SeekBar>(R.id.sbBubbleSize)
+        val savedSize = prefs.getInt("bubble_size", 58)
+        sbSize.progress = (savedSize - 40).coerceIn(0, 55)
+        tvSize.text = "Size: ${savedSize}dp"
+
+        sbSize.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+                val dp = 40 + p
+                tvSize.text = "Size: ${dp}dp"
+                prefs.edit().putInt("bubble_size", dp).apply()
+                FloatingBubbleService.refreshAppearance()
+            }
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) {}
+        })
+
+        findViewById<Button>(R.id.btnPickPhoto).setOnClickListener {
+            photoPicker.launch("image/*")
         }
 
         findViewById<Button>(R.id.btnAccessibility).setOnClickListener {

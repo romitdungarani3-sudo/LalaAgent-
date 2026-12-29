@@ -5,8 +5,7 @@ import android.animation.ValueAnimator
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.PixelFormat
+import android.graphics.*
 import android.graphics.drawable.GradientDrawable
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -16,6 +15,7 @@ import android.os.*
 import android.speech.*
 import android.view.*
 import android.widget.*
+import java.io.File
 import kotlin.math.sqrt
 
 class FloatingBubbleService : Service(), SensorEventListener {
@@ -23,9 +23,10 @@ class FloatingBubbleService : Service(), SensorEventListener {
     companion object {
         var instance: FloatingBubbleService? = null
         fun moveCursorTo(x: Float, y: Float) {
-            Handler(Looper.getMainLooper()).post {
-                instance?.animateCursor(x, y)
-            }
+            Handler(Looper.getMainLooper()).post { instance?.animateCursor(x, y) }
+        }
+        fun refreshAppearance() {
+            Handler(Looper.getMainLooper()).post { instance?.applyCustomAppearance() }
         }
     }
 
@@ -35,6 +36,8 @@ class FloatingBubbleService : Service(), SensorEventListener {
     private lateinit var lo: View
     private lateinit var cursorView: TextView
     private lateinit var cursorParams: WindowManager.LayoutParams
+    private lateinit var flContainer: FrameLayout
+    private lateinit var ivPhoto: ImageView
     private lateinit var btn: TextView
     private lateinit var card: TextView
     private lateinit var liveTxt: TextView
@@ -65,16 +68,9 @@ class FloatingBubbleService : Service(), SensorEventListener {
             duration = 2200; repeatCount = ValueAnimator.INFINITE; addUpdateListener { bd.setStroke(16, it.animatedValue as Int) }
         }
 
-        // Animated AI Pointer Arrow Cursor
-        cursorView = TextView(this).apply {
-            text = "↖️"
-            textSize = 26f
-            visibility = View.GONE
-        }
+        cursorView = TextView(this).apply { text = "↖️"; textSize = 26f; visibility = View.GONE }
         cursorParams = WindowManager.LayoutParams(-2, -2, flag, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT).apply {
-            gravity = Gravity.TOP or Gravity.START
-            x = 500
-            y = 900
+            gravity = Gravity.TOP or Gravity.START; x = 500; y = 900
         }
         wm.addView(cursorView, cursorParams)
 
@@ -86,8 +82,13 @@ class FloatingBubbleService : Service(), SensorEventListener {
         wm.addView(lo, WindowManager.LayoutParams(-1, -1, flag, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT))
 
         bv = LayoutInflater.from(this).inflate(R.layout.layout_floating_bubble, null)
-        btn = bv.findViewById(R.id.tvBubbleBtn); card = bv.findViewById(R.id.tvStatusCard)
-        ObjectAnimator.ofFloat(btn, "translationY", -8f, 8f).apply { duration = 1100; repeatMode = ValueAnimator.REVERSE; repeatCount = ValueAnimator.INFINITE; start() }
+        flContainer = bv.findViewById(R.id.flBubbleContainer)
+        ivPhoto = bv.findViewById(R.id.ivBubblePhoto)
+        btn = bv.findViewById(R.id.tvBubbleBtn)
+        card = bv.findViewById(R.id.tvStatusCard)
+
+        ObjectAnimator.ofFloat(flContainer, "translationY", -7f, 7f).apply { duration = 1100; repeatMode = ValueAnimator.REVERSE; repeatCount = ValueAnimator.INFINITE; start() }
+        applyCustomAppearance()
 
         val p = WindowManager.LayoutParams(-2, -2, flag, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.END; x = 20 }
         wm.addView(bv, p); setupSR()
@@ -109,7 +110,57 @@ class FloatingBubbleService : Service(), SensorEventListener {
                 return false
             }
         })
-        VoiceSpeaker.speak(this, "Ji sir, Lala AI ready hai.")
+        VoiceSpeaker.speak(this, "Ji sir, Lala AI Pro ready hai.")
+    }
+
+    fun applyCustomAppearance() {
+        val prefs = getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
+        val style = prefs.getInt("bubble_style", 4)
+        val sizeDp = prefs.getInt("bubble_size", 58)
+        val px = (sizeDp * resources.displayMetrics.density).toInt()
+
+        val lp = flContainer.layoutParams
+        lp.width = px
+        lp.height = px
+        flContainer.layoutParams = lp
+
+        btn.textSize = (sizeDp * 0.44f)
+        ivPhoto.visibility = View.GONE
+        btn.visibility = View.VISIBLE
+
+        when (style) {
+            1 -> { flContainer.setBackgroundResource(R.drawable.bg_bubble_1); btn.text = "🤖" }
+            2 -> { flContainer.setBackgroundResource(R.drawable.bg_bubble_2); btn.text = "🎧" }
+            3 -> { flContainer.setBackgroundResource(R.drawable.bg_bubble_3); btn.text = "🔮" }
+            5 -> {
+                flContainer.setBackgroundResource(R.drawable.bg_bubble_4)
+                val path = prefs.getString("bubble_photo", null)
+                if (path != null && File(path).exists()) {
+                    val rawBmp = BitmapFactory.decodeFile(path)
+                    if (rawBmp != null) {
+                        ivPhoto.setImageBitmap(getCircularBitmap(rawBmp))
+                        ivPhoto.visibility = View.VISIBLE
+                        btn.visibility = View.GONE
+                    }
+                }
+            }
+            else -> { flContainer.setBackgroundResource(R.drawable.bg_bubble_4); btn.text = "L"; btn.setTextColor(Color.parseColor("#F59E0B")) }
+        }
+    }
+
+    private fun getCircularBitmap(bmp: Bitmap): Bitmap {
+        val size = Math.min(bmp.width, bmp.height)
+        val x = (bmp.width - size) / 2
+        val y = (bmp.height - size) / 2
+        val squared = Bitmap.createBitmap(bmp, x, y, size, size)
+        val output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(output)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val r = size / 2f
+        canvas.drawCircle(r, r, r, paint)
+        paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+        canvas.drawBitmap(squared, 0f, 0f, paint)
+        return output
     }
 
     fun animateCursor(targetX: Float, targetY: Float) {
@@ -129,9 +180,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
         cursorView.animate().scaleX(1.35f).scaleY(1.35f).setDuration(180).withEndAction {
             cursorView.animate().scaleX(1.0f).scaleY(1.0f).setDuration(180).start()
         }.start()
-        Handler(Looper.getMainLooper()).postDelayed({
-            cursorView.visibility = View.GONE
-        }, 1600)
+        Handler(Looper.getMainLooper()).postDelayed({ cursorView.visibility = View.GONE }, 1500)
     }
 
     override fun onSensorChanged(e: SensorEvent?) {
