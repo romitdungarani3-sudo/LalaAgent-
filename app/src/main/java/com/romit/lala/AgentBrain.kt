@@ -48,6 +48,20 @@ object AgentBrain {
             }
         }
 
+
+        if (lower.contains("search") || lower.contains("sarch") || lower.contains("charch")) {
+            val q = goal.replace(Regex("search|sarch|charch|karo|kar|mein|me|par", RegexOption.IGNORE_CASE), "").trim()
+            if (q.isNotEmpty() && srv != null) {
+                VoiceSpeaker.speak(context, "Ji sir, $q search kar raha hoon.")
+                if (!srv.typeText(q)) {
+                    srv.clickByText("Search")
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ srv.typeText(q) }, 500)
+                }
+                onUpdate("Done: $q")
+                return
+            }
+        }
+
         if (srv != null) {
             if (lower.contains("scroll") || lower.contains("niche")) { srv.scrollDown(); onUpdate("Done: Scroll"); return }
             if (lower.contains("home")) { srv.goHome(); onUpdate("Done: Home"); return }
@@ -67,7 +81,7 @@ object AgentBrain {
                     withContext(Dispatchers.Main) { onUpdate("Safety Lock") }
                     break
                 }
-                val scr = s.getScreenElements()
+                val scr = s.getScreenElements().take(1200)
                 val prompt = "Hinglish Android Agent. Goal: $goal. App: $pkg. Screen: $scr. Reply raw JSON: {\"action\":\"OPEN_APP|CLICK|TYPE|SCROLL|BACK|HOME|DONE\",\"value\":\"target\",\"say\":\"Ji sir...\"}"
                 try {
                     val res = if (prov == "OPENROUTER") callOR(key, prompt) else callGem(key, prompt)
@@ -84,7 +98,7 @@ object AgentBrain {
                         "HOME" -> s.goHome()
                         "DONE" -> { withContext(Dispatchers.Main) { onUpdate("Done: $say") }; break }
                     }
-                    delay(1400)
+                    delay(550)
                 } catch (e: Exception) {
                     withContext(Dispatchers.Main) { onUpdate("Error: " + e.message) }
                     break
