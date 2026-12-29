@@ -12,232 +12,133 @@ import java.net.URLEncoder
 
 object AgentBrain {
 
-    private val blockedPackages = listOf(
-        "com.google.android.apps.nbu.paisa.user",
-        "com.phonepe.app",
-        "net.one97.paytm",
-        "in.org.npci.upiapp"
-    )
+    private val blocked = listOf("com.google.android.apps.nbu.paisa.user", "com.phonepe.app", "net.one97.paytm", "in.org.npci.upiapp")
 
     fun executeGoal(context: Context, goal: String, onUpdate: (String) -> Unit) {
         VoiceSpeaker.init(context)
         val lower = goal.lowercase()
         val srv = AgentAccessibilityService.instance
 
-        if (lower.contains("otp") || lower.contains("ઓટીપી")) {
+        if (lower.contains("otp")) {
             val otp = OtpNotificationService.lastOtp
             if (!otp.isNullOrEmpty() && srv != null) {
-                VoiceSpeaker.speak(context, "જી સર, OTP $otp નાખું છું.")
+                VoiceSpeaker.speak(context, "Ji sir, OTP $otp dal raha hoon.")
                 srv.typeText(otp)
-                onUpdate("Done: OTP $otp ભરી દીધો.")
+                onUpdate("Done: OTP $otp")
                 return
             }
         }
 
-        if (lower.contains("search") || lower.contains("sarch") || lower.contains("charch") || lower.contains("lagao") || lower.contains("chalao")) {
-            val cleanQuery = goal
-                .replace(Regex("youtube", RegexOption.IGNORE_CASE), "")
-                .replace("યુટ્યુબ", "")
-                .replace("ઓપન કરો અને", "")
-                .replace("ઓપન કર અને", "")
-                .replace("ઓપન", "")
-                .replace("ખોલ", "")
-                .replace("સર્ચ કરો", "")
-                .replace("સર્ચ કર", "")
-                .replace("સર્ચ", "").replace("ચર્ચ", "")
-                .replace(Regex("search", RegexOption.IGNORE_CASE), "")
-                .trim()
-            if (cleanQuery.isNotEmpty()) {
-                VoiceSpeaker.speak(context, "જી સર, $cleanQuery સર્ચ કરું છું.")
-                searchYouTubeDirect(context, cleanQuery)
-                onUpdate("Done: $cleanQuery સર્ચ કર્યું")
+        if (lower.contains("search") || lower.contains("sarch") || lower.contains("charch") || lower.contains("chalao") || lower.contains("lagao")) {
+            val q = goal.replace(Regex("youtube|open|kholo|khol|search|sarch|charch|chalao|lagao|kar|aur", RegexOption.IGNORE_CASE), "").trim()
+            if (q.isNotEmpty()) {
+                VoiceSpeaker.speak(context, "Ji sir, $q search kar raha hoon.")
+                searchYT(context, q)
+                onUpdate("Done: $q")
                 return
             }
         }
 
-        if (lower.contains("open") || lower.contains("khol") || lower.contains("kholo")) {
-            val appTarget = goal
-                .replace("ઓપન કરો", "")
-                .replace("ઓપન કર", "")
-                .replace("ઓપન", "")
-                .replace("ખોલો", "")
-                .replace("ખોલ", "")
-                .replace(Regex("open", RegexOption.IGNORE_CASE), "")
-                .trim()
-            if (appTarget.isNotEmpty() && openAppByName(context, appTarget)) {
-                VoiceSpeaker.speak(context, "જી સર, $appTarget ઓપન કરું છું.")
-                onUpdate("Done: $appTarget ખોલ્યું")
+        if (lower.contains("open") || lower.contains("khol")) {
+            val app = goal.replace(Regex("open|kholo|khol|karo|kar", RegexOption.IGNORE_CASE), "").trim()
+            if (app.isNotEmpty() && openApp(context, app)) {
+                VoiceSpeaker.speak(context, "Ji sir, $app open kar raha hoon.")
+                onUpdate("Done: $app")
                 return
             }
         }
 
         if (srv != null) {
-            if (lower.contains("scroll") || lower.contains("niche") || lower.contains("upar")) {
-                VoiceSpeaker.speak(context, "જી સર, નીચે સ્ક્રોલ કરું છું.")
-                srv.scrollDown()
-                onUpdate("Done: સ્ક્રોલ કર્યું")
-                return
-            }
-            if (lower.contains("home")) {
-                VoiceSpeaker.speak(context, "જી સર, હોમ પર જાઉં છું.")
-                srv.goHome()
-                onUpdate("Done: હોમ")
-                return
-            }
-            if (lower.contains("back") || lower.contains("piche") || lower.contains("pachhal")) {
-                VoiceSpeaker.speak(context, "જી સર, પાછળ જાઉં છું.")
-                srv.goBack()
-                onUpdate("Done: બેક")
-                return
-            }
+            if (lower.contains("scroll") || lower.contains("niche")) { srv.scrollDown(); onUpdate("Done: Scroll"); return }
+            if (lower.contains("home")) { srv.goHome(); onUpdate("Done: Home"); return }
+            if (lower.contains("back") || lower.contains("piche")) { srv.goBack(); onUpdate("Done: Back"); return }
         }
 
         val prefs = context.getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
-        val provider = prefs.getString("provider", "GEMINI") ?: "GEMINI"
-        val apiKey = prefs.getString("api_key", "") ?: ""
-
-        if (apiKey.isEmpty()) {
-            VoiceSpeaker.speak(context, "સર, પહેલા API Key સેવ કરો.")
-            onUpdate("Error: Save API Key first!")
-            return
-        }
+        val prov = prefs.getString("provider", "GEMINI") ?: "GEMINI"
+        val key = prefs.getString("api_key", "") ?: ""
+        if (key.isEmpty()) { onUpdate("Error: Save API Key"); return }
 
         CoroutineScope(Dispatchers.IO).launch {
             for (step in 1..6) {
-                val service = AgentAccessibilityService.instance ?: break
-                val currentPkg = service.getCurrentPackage()
-                if (blockedPackages.any { currentPkg.contains(it, ignoreCase = true) }) {
-                    withContext(Dispatchers.Main) {
-                        VoiceSpeaker.speak(context, "સુરક્ષા માટે પેમેન્ટ એપ બ્લોક છે સર.")
-                        onUpdate("Safety Lock: Payment app blocked.")
-                    }
+                val s = AgentAccessibilityService.instance ?: break
+                val pkg = s.getCurrentPackage()
+                if (blocked.any { pkg.contains(it, true) }) {
+                    withContext(Dispatchers.Main) { onUpdate("Safety Lock") }
                     break
                 }
-
-                val screenData = service.getScreenElements()
-                val recentOtp = OtpNotificationService.lastOtp ?: "none"
-                val prompt = "You are Momo/Lala AI, Romit autonomous Android agent. Goal: $goal. Step: $step/6. App: $currentPkg. Recent OTP: $recentOtp. Screen: $screenData. Reply ONLY raw JSON: {\"action\": \"OPEN_APP|CLICK|TYPE|SCROLL|BACK|HOME|DONE\", \"value\": \"target\", \"say\": \"જી સર, ...\"}"
-
+                val scr = s.getScreenElements()
+                val prompt = "Hinglish Android Agent. Goal: $goal. App: $pkg. Screen: $scr. Reply raw JSON: {\"action\":\"OPEN_APP|CLICK|TYPE|SCROLL|BACK|HOME|DONE\",\"value\":\"target\",\"say\":\"Ji sir...\"}"
                 try {
-                    val responseJson = if (provider == "OPENROUTER") callOpenRouter(apiKey, prompt) else callGemini(apiKey, prompt)
-                    val action = responseJson.getString("action")
-                    val value = responseJson.optString("value", "")
-                    val sayText = responseJson.optString("say", "જી સર, કરું છું.")
-
-                    withContext(Dispatchers.Main) {
-                        VoiceSpeaker.speak(context, sayText)
-                        onUpdate(sayText)
-                    }
-
-                    when (action) {
-                        "OPEN_APP" -> openAppByName(context, value)
-                        "CLICK" -> service.clickByText(value)
-                        "TYPE" -> service.typeText(value)
-                        "SCROLL" -> service.scrollDown()
-                        "BACK" -> service.goBack()
-                        "HOME" -> service.goHome()
-                        "DONE" -> {
-                            withContext(Dispatchers.Main) { onUpdate("Done: $sayText") }
-                            break
-                        }
+                    val res = if (prov == "OPENROUTER") callOR(key, prompt) else callGem(key, prompt)
+                    val act = res.getString("action")
+                    val valStr = res.optString("value", "")
+                    val say = res.optString("say", "Ji sir")
+                    withContext(Dispatchers.Main) { VoiceSpeaker.speak(context, say); onUpdate(say) }
+                    when (act) {
+                        "OPEN_APP" -> openApp(context, valStr)
+                        "CLICK" -> s.clickByText(valStr)
+                        "TYPE" -> s.typeText(valStr)
+                        "SCROLL" -> s.scrollDown()
+                        "BACK" -> s.goBack()
+                        "HOME" -> s.goHome()
+                        "DONE" -> { withContext(Dispatchers.Main) { onUpdate("Done: $say") }; break }
                     }
                     delay(1400)
                 } catch (e: Exception) {
-                    withContext(Dispatchers.Main) {
-                        VoiceSpeaker.speak(context, "માફ કરશો સર, કંઈક ભૂલ આવી.")
-                        onUpdate("Error: " + e.message)
-                    }
+                    withContext(Dispatchers.Main) { onUpdate("Error: " + e.message) }
                     break
                 }
             }
         }
     }
 
-    private fun searchYouTubeDirect(context: Context, query: String) {
-        val encoded = URLEncoder.encode(query, "UTF-8")
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + encoded)).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            setPackage("com.google.android.youtube")
-        }
-        try {
-            context.startActivity(intent)
-        } catch (e: Exception) {
-            val fallback = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + encoded)).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(fallback)
-        }
+    private fun searchYT(ctx: Context, q: String) {
+        val u = Uri.parse("https://www.youtube.com/results?search_query=" + URLEncoder.encode(q, "UTF-8"))
+        try { ctx.startActivity(Intent(Intent.ACTION_VIEW, u).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); setPackage("com.google.android.youtube") }) }
+        catch (e: Exception) { ctx.startActivity(Intent(Intent.ACTION_VIEW, u).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }) }
     }
 
-    private fun openAppByName(context: Context, appName: String): Boolean {
-        val pm = context.packageManager
-        val intent = Intent(Intent.ACTION_MAIN, null).apply {
-            addCategory(Intent.CATEGORY_LAUNCHER)
-        }
-        val apps = pm.queryIntentActivities(intent, 0)
-        for (info in apps) {
-            val label = info.loadLabel(pm).toString()
-            if (label.contains(appName, ignoreCase = true)) {
-                val launchIntent = pm.getLaunchIntentForPackage(info.activityInfo.packageName)
-                launchIntent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                if (launchIntent != null) {
-                    context.startActivity(launchIntent)
-                    return true
+    private fun openApp(ctx: Context, name: String): Boolean {
+        val pm = ctx.packageManager
+        val apps = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) }, 0)
+        for (i in apps) {
+            if (i.loadLabel(pm).toString().contains(name, true)) {
+                pm.getLaunchIntentForPackage(i.activityInfo.packageName)?.let {
+                    it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); ctx.startActivity(it); return true
                 }
             }
         }
         return false
     }
 
-    private fun extractJson(text: String): JSONObject {
-        val start = text.indexOf("{")
-        val end = text.lastIndexOf("}")
-        if (start != -1 && end != -1 && end > start) return JSONObject(text.substring(start, end + 1))
-        throw Exception("Invalid AI reply")
+    private fun extJson(t: String): JSONObject {
+        val a = t.indexOf("{"); val b = t.lastIndexOf("}")
+        if (a != -1 && b > a) return JSONObject(t.substring(a, b + 1))
+        throw Exception("Bad JSON")
     }
 
-    private fun callGemini(apiKey: String, prompt: String): JSONObject {
-        val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey)
-        val conn = url.openConnection() as HttpURLConnection
-        conn.requestMethod = "POST"
-        conn.setRequestProperty("Content-Type", "application/json")
-        conn.connectTimeout = 8000
-        conn.readTimeout = 8000
-        conn.doOutput = true
-        val body = JSONObject().apply {
-            put("contents", JSONArray().put(JSONObject().apply {
-                put("parts", JSONArray().put(JSONObject().put("text", prompt)))
-            }))
+    private fun callGem(k: String, pr: String): JSONObject {
+        val c = (URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + k).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"; setRequestProperty("Content-Type", "application/json"); doOutput = true
         }
-        conn.outputStream.use { it.write(body.toString().toByteArray()) }
-        val code = conn.responseCode
-        val res = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.readText() ?: "HTTP $code"
-        if (code !in 200..299) throw Exception("Gemini HTTP $code: $res")
-        val raw = JSONObject(res).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
-        return extractJson(raw)
+        val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", pr)))))
+        c.outputStream.use { it.write(b.toString().toByteArray()) }
+        val code = c.responseCode
+        val res = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
+        if (code !in 200..299) throw Exception("HTTP $code: $res")
+        return extJson(JSONObject(res).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text"))
     }
 
-    private fun callOpenRouter(apiKey: String, prompt: String): JSONObject {
-        val url = URL("https://openrouter.ai/api/v1/chat/completions")
-        val conn = url.openConnection() as HttpURLConnection
-        conn.requestMethod = "POST"
-        conn.setRequestProperty("Content-Type", "application/json")
-        conn.setRequestProperty("Authorization", "Bearer " + apiKey)
-        conn.connectTimeout = 8000
-        conn.readTimeout = 8000
-        conn.doOutput = true
-        val body = JSONObject().apply {
-            put("model", "openrouter/free")
-            put("messages", JSONArray().put(JSONObject().apply {
-                put("role", "user")
-                put("content", prompt)
-            }))
+    private fun callOR(k: String, pr: String): JSONObject {
+        val c = (URL("https://openrouter.ai/api/v1/chat/completions").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"; setRequestProperty("Content-Type", "application/json"); setRequestProperty("Authorization", "Bearer $k"); doOutput = true
         }
-        conn.outputStream.use { it.write(body.toString().toByteArray()) }
-        val code = conn.responseCode
-        val res = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.readText() ?: "HTTP $code"
-        if (code !in 200..299) throw Exception("OpenRouter HTTP $code: $res")
-        val raw = JSONObject(res).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
-        return extractJson(raw)
+        val b = JSONObject().put("model", "openrouter/free").put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", pr)))
+        c.outputStream.use { it.write(b.toString().toByteArray()) }
+        val code = c.responseCode
+        val res = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
+        if (code !in 200..299) throw Exception("HTTP $code: $res")
+        return extJson(JSONObject(res).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content"))
     }
 }
