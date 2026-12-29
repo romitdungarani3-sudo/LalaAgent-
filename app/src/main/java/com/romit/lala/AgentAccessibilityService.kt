@@ -119,6 +119,15 @@ class AgentAccessibilityService : AccessibilityService() {
         dispatchGesture(gesture, null, null)
     }
 
+
+    fun scrollUp() {
+        FloatingBubbleService.moveCursorTo(540f, 700f)
+        val path = Path().apply { moveTo(500f, 500f); lineTo(500f, 1500f) }
+        dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 250)).build(), null, null)
+    }
+    fun openRecents() = performGlobalAction(GLOBAL_ACTION_RECENTS)
+    fun openNotifications() = performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
+
     fun goHome() = performGlobalAction(GLOBAL_ACTION_HOME)
     fun goBack() = performGlobalAction(GLOBAL_ACTION_BACK)
 }
