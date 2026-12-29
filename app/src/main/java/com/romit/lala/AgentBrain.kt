@@ -239,19 +239,25 @@ object AgentBrain {
         if (key.isEmpty()) { onUpdate("Error: Save Gemini Key"); return }
 
         CoroutineScope(Dispatchers.IO).launch {
-            for (step in 1..6) {
+            var prevScreen = ""
+            var lastAction = "NONE"
+            var workingNote = ""
+            for (step in 1..8) {
                 val s = AgentAccessibilityService.instance ?: break
                 val pkg = s.getCurrentPackage()
                 if (blocked.any { pkg.contains(it, true) }) { withContext(Dispatchers.Main) { onUpdate("Safety Lock") }; break }
                 val scr = s.getScreenElements()
                 val mem = prefs.getString("user_memory", "none") ?: "none"
-                val prompt = "GitHub OmniParser/DroidRun Hinglish Agent. Memory: $mem. Goal: $goal. App: $pkg. Screen(x,y): $scr. Rules: Dismiss popup ads if blocking. Use CLICK_XY with x,y if icon has no text. Reply raw JSON: {\"action\":\"OPEN_APP|CLICK|CLICK_XY|TYPE|SCROLL|BACK|HOME|DONE\",\"value\":\"target or x,y\",\"say\":\"Ji sir...\"}"
+                val reflector = if (step > 1 && scr == prevScreen) "WARNING: Previous action ($lastAction) did NOT change screen! Self-correct using CLICK_XY or SCROLL." else "OK"
+                val prompt = "Chinese Mobile-Agent-v2 (Operator + Reflector + Cross-App Transfer). Memory: $mem. ExtractedData: $workingNote. Goal: $goal. Step: $step/8. App: $pkg. Reflector: $reflector. Screen(x,y): $scr. Rules: 1) If Reflector has WARNING, self-correct with CLICK_XY. 2) Use SAVE_DATA to copy info from one app, then OPEN_APP and PASTE_DATA in another app. 3) Dismiss popup ads. Reply raw JSON: {\"action\":\"OPEN_APP|CLICK|CLICK_XY|TYPE|SAVE_DATA|PASTE_DATA|SCROLL|BACK|HOME|DONE\",\"value\":\"target or x,y or data\",\"say\":\"Ji sir...\"}"
                 try {
                     val res = callGem(key, prompt)
                     val act = res.getString("action")
                     val valStr = res.optString("value", "")
                     val say = res.optString("say", "Ji sir")
-                    withContext(Dispatchers.Main) { VoiceSpeaker.speak(context, say); onUpdate(say) }
+                    prevScreen = scr
+                    lastAction = "$act($valStr)"
+                    withContext(Dispatchers.Main) { VoiceSpeaker.speak(context, say); onUpdate("[$step] $say") }
                     when (act) {
                         "OPEN_APP" -> openApp(context, valStr)
                         "CLICK" -> s.clickByText(valStr)
@@ -260,12 +266,14 @@ object AgentBrain {
                             if (pts.size == 2) s.tapXY(pts[0].trim().toFloatOrNull() ?: 540f, pts[1].trim().toFloatOrNull() ?: 1000f)
                         }
                         "TYPE" -> s.typeText(valStr)
+                        "SAVE_DATA" -> { workingNote = valStr }
+                        "PASTE_DATA" -> { s.typeText(workingNote.ifEmpty { valStr }) }
                         "SCROLL" -> s.scrollDown()
                         "BACK" -> s.goBack()
                         "HOME" -> s.goHome()
                         "DONE" -> { withContext(Dispatchers.Main) { onUpdate("Done: $say") }; break }
                     }
-                    delay(500)
+                    delay(600)
                 } catch (e: Exception) {
                     withContext(Dispatchers.Main) { onUpdate("Error: " + e.message) }; break
                 }
