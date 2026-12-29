@@ -60,6 +60,18 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
         etApiKey.setText(prefs.getString("api_key", ""))
 
+
+        findViewById<TextView>(R.id.btnHelpList).setOnClickListener {
+            tvLog.text = "=== 38 LALA AI COMMANDS ===\n" +
+                "• Macros: Good morning | Good night | Driving mode\n" +
+                "• Search: YouTube par [song] search kar | Google par [topic] bata | Search kar [name]\n" +
+                "• Calls & OTP: Call kar [Name] | OTP dal | Clipboard paste kar\n" +
+                "• Hardware: Torch on/off | Awaz badha/kam kar | Silent kar | Battery kitni hai | Time kya hua\n" +
+                "• Tools: 5 min ka timer laga | 7 baje ka alarm | Hisab kar 25*12 | Coin toss\n" +
+                "• Screen: Screenshot le | Screen lock kar | Split screen | Double tap | Swipe left | Screen samjha\n" +
+                "• Memory: Yaad rakh [info] | Memory bata | Memory clear"
+        }
+
         findViewById<Button>(R.id.btnSaveKey).setOnClickListener {
             prefs.edit().putString("provider", "GEMINI").putString("api_key", etApiKey.text.toString().trim()).apply()
             Toast.makeText(this, "Gemini Key Saved!", Toast.LENGTH_SHORT).show()
@@ -104,7 +116,7 @@ class MainActivity : AppCompatActivity() {
             if (!Settings.canDrawOverlays(this)) {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             } else {
-                startService(Intent(this, FloatingBubbleService::class.java))
+                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(Intent(this, FloatingBubbleService::class.java)) else startService(Intent(this, FloatingBubbleService::class.java))
             }
         }
 
