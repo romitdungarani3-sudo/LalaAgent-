@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -14,120 +15,101 @@ class AgentAccessibilityService : AccessibilityService() {
         var instance: AgentAccessibilityService? = null
     }
 
-    override fun onServiceConnected() {
-        super.onServiceConnected()
-        instance = this
-    }
-
+    override fun onServiceConnected() { super.onServiceConnected(); instance = this }
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
     override fun onInterrupt() {}
-
-    override fun onDestroy() {
-        super.onDestroy()
-        instance = null
-    }
+    override fun onDestroy() { super.onDestroy(); instance = null }
 
     fun getCurrentPackage(): String = rootInActiveWindow?.packageName?.toString() ?: ""
 
     fun getScreenElements(): String {
-        val root = rootInActiveWindow ?: return "Empty screen"
+        val root = rootInActiveWindow ?: return "Empty"
         val sb = StringBuilder()
-        traverseNode(root, sb)
-        return sb.toString().take(1200)
+        traverse(root, sb)
+        return sb.toString().take(1400)
     }
 
-    private fun traverseNode(node: AccessibilityNodeInfo?, sb: StringBuilder) {
-        if (node == null) return
-        val text = node.text?.toString() ?: ""
-        val desc = node.contentDescription?.toString() ?: ""
-        if (text.isNotEmpty() || desc.isNotEmpty()) {
-            val tag = if (node.isEditable) "[INPUT]" else if (node.isClickable) "[BTN]" else "[TXT]"
-            sb.append("$tag ${text.ifEmpty { desc }} | ")
+    private fun traverse(n: AccessibilityNodeInfo?, sb: StringBuilder) {
+        if (n == null) return
+        val t = n.text?.toString() ?: ""
+        val d = n.contentDescription?.toString() ?: ""
+        if (t.isNotEmpty() || d.isNotEmpty()) {
+            val r = Rect(); n.getBoundsInScreen(r)
+            val tag = if (n.isEditable) "[IN]" else if (n.isClickable) "[BTN]" else "[TXT]"
+            sb.append("$tag ${t.ifEmpty { d }}(${r.centerX()},${r.centerY()}) | ")
         }
-        for (i in 0 until node.childCount) {
-            traverseNode(node.getChild(i), sb)
-        }
+        for (i in 0 until n.childCount) traverse(n.getChild(i), sb)
     }
 
-    fun clickByText(query: String): Boolean {
+    fun clickByText(q: String): Boolean {
         val root = rootInActiveWindow ?: return false
-        val nodes = root.findAccessibilityNodeInfosByText(query)
-        for (node in nodes) {
-            if (clickNodeWithCursor(node)) return true
-        }
-        return findAndClickByDesc(root, query)
+        for (n in root.findAccessibilityNodeInfosByText(q)) if (clickNode(n)) return true
+        return findByDesc(root, q)
     }
 
-    private fun findAndClickByDesc(node: AccessibilityNodeInfo?, query: String): Boolean {
-        if (node == null) return false
-        val desc = node.contentDescription?.toString() ?: ""
-        if (desc.contains(query, ignoreCase = true)) {
-            if (clickNodeWithCursor(node)) return true
-        }
-        for (i in 0 until node.childCount) {
-            if (findAndClickByDesc(node.getChild(i), query)) return true
-        }
+    private fun findByDesc(n: AccessibilityNodeInfo?, q: String): Boolean {
+        if (n == null) return false
+        if ((n.contentDescription?.toString() ?: "").contains(q, true) && clickNode(n)) return true
+        for (i in 0 until n.childCount) if (findByDesc(n.getChild(i), q)) return true
         return false
     }
 
-    private fun clickNodeWithCursor(node: AccessibilityNodeInfo?): Boolean {
-        var curr = node
-        while (curr != null) {
-            if (curr.isClickable) {
-                val rect = Rect()
-                curr.getBoundsInScreen(rect)
-                FloatingBubbleService.moveCursorTo(rect.centerX().toFloat(), rect.centerY().toFloat())
-                return curr.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+    private fun clickNode(n: AccessibilityNodeInfo?): Boolean {
+        var c = n
+        while (c != null) {
+            if (c.isClickable) {
+                val r = Rect(); c.getBoundsInScreen(r)
+                FloatingBubbleService.moveCursorTo(r.centerX().toFloat(), r.centerY().toFloat())
+                return c.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             }
-            curr = curr.parent
+            c = c.parent
         }
         return false
     }
 
-    fun typeText(textToType: String): Boolean {
-        val root = rootInActiveWindow ?: return false
-        val inputNode = findEditableNode(root) ?: return false
-        val rect = Rect()
-        inputNode.getBoundsInScreen(rect)
-        FloatingBubbleService.moveCursorTo(rect.centerX().toFloat(), rect.centerY().toFloat())
-        inputNode.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
-        val args = Bundle().apply {
-            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, textToType)
-        }
-        return inputNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+    fun tapXY(x: Float, y: Float) {
+        FloatingBubbleService.moveCursorTo(x, y)
+        val p = Path().apply { moveTo(x, y) }
+        dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(p, 0, 80)).build(), null, null)
     }
 
-    private fun findEditableNode(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
-        if (node == null) return null
-        if (node.isEditable) return node
-        for (i in 0 until node.childCount) {
-            val found = findEditableNode(node.getChild(i))
-            if (found != null) return found
-        }
+    fun doubleTapXY(x: Float, y: Float) {
+        tapXY(x, y)
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ tapXY(x, y) }, 120)
+    }
+
+    fun typeText(txt: String): Boolean {
+        val root = rootInActiveWindow ?: return false
+        val inp = findEdit(root) ?: return false
+        val r = Rect(); inp.getBoundsInScreen(r)
+        FloatingBubbleService.moveCursorTo(r.centerX().toFloat(), r.centerY().toFloat())
+        inp.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+        val b = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, txt) }
+        return inp.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b)
+    }
+
+    private fun findEdit(n: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+        if (n == null) return null
+        if (n.isEditable) return n
+        for (i in 0 until n.childCount) findEdit(n.getChild(i))?.let { return it }
         return null
     }
 
-    fun scrollDown() {
-        FloatingBubbleService.moveCursorTo(540f, 1200f)
-        val path = Path().apply {
-            moveTo(500f, 1500f)
-            lineTo(500f, 500f)
-        }
-        val gesture = GestureDescription.Builder()
-            .addStroke(GestureDescription.StrokeDescription(path, 0, 250))
-            .build()
-        dispatchGesture(gesture, null, null)
+    fun swipe(x1: Float, y1: Float, x2: Float, y2: Float) {
+        FloatingBubbleService.moveCursorTo(x1, y1)
+        val p = Path().apply { moveTo(x1, y1); lineTo(x2, y2) }
+        dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(p, 0, 260)).build(), null, null)
     }
 
-
-    fun scrollUp() {
-        FloatingBubbleService.moveCursorTo(540f, 700f)
-        val path = Path().apply { moveTo(500f, 500f); lineTo(500f, 1500f) }
-        dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 250)).build(), null, null)
-    }
-    fun openRecents() = performGlobalAction(GLOBAL_ACTION_RECENTS)
-    fun openNotifications() = performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
-
+    fun scrollDown() = swipe(500f, 1500f, 500f, 500f)
+    fun scrollUp() = swipe(500f, 500f, 500f, 1500f)
+    fun swipeLeft() = swipe(900f, 1000f, 150f, 1000f)
+    fun swipeRight() = swipe(150f, 1000f, 900f, 1000f)
     fun goHome() = performGlobalAction(GLOBAL_ACTION_HOME)
     fun goBack() = performGlobalAction(GLOBAL_ACTION_BACK)
+    fun openRecents() = performGlobalAction(GLOBAL_ACTION_RECENTS)
+    fun openNotifications() = performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
+    fun takeScreenshot() { if (Build.VERSION.SDK_INT >= 28) performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT) }
+    fun lockScreen() { if (Build.VERSION.SDK_INT >= 28) performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) }
+    fun toggleSplitScreen() = performGlobalAction(GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)
 }
