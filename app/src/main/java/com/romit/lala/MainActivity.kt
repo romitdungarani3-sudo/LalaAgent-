@@ -45,7 +45,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         findViewById<Button>(R.id.btnSaveKey).setOnClickListener {
-            val sel = if (rgProvider.checkedRadioButtonId == R.id.rbOpenRouter) "OPENROUTER" else "GEMINI"
+            val sel = "GEMINI"
             prefs.edit().putString("provider", sel).putString("api_key", etApiKey.text.toString().trim()).apply()
             Toast.makeText(this, "$sel Saved!", Toast.LENGTH_SHORT).show()
         }

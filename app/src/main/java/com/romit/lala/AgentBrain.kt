@@ -69,7 +69,7 @@ object AgentBrain {
         }
 
         val prefs = context.getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
-        val prov = prefs.getString("provider", "GEMINI") ?: "GEMINI"
+        val prov = "GEMINI"
         val key = prefs.getString("api_key", "") ?: ""
         if (key.isEmpty()) { onUpdate("Error: Save API Key"); return }
 
@@ -84,7 +84,7 @@ object AgentBrain {
                 val scr = s.getScreenElements().take(1200)
                 val prompt = "Hinglish Android Agent. Goal: $goal. App: $pkg. Screen: $scr. Reply raw JSON: {\"action\":\"OPEN_APP|CLICK|TYPE|SCROLL|BACK|HOME|DONE\",\"value\":\"target\",\"say\":\"Ji sir...\"}"
                 try {
-                    val res = if (prov == "OPENROUTER") callOR(key, prompt) else callGem(key, prompt)
+                    val res = callGem(key, prompt)
                     val act = res.getString("action")
                     val valStr = res.optString("value", "")
                     val say = res.optString("say", "Ji sir")
