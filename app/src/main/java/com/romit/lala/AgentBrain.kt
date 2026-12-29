@@ -34,7 +34,7 @@ object AgentBrain {
             }
         }
 
-        if (lower.contains("સર્ચ") || lower.contains("ચર્ચ") || lower.contains("search")) {
+        if (lower.contains("search") || lower.contains("sarch") || lower.contains("charch") || lower.contains("lagao") || lower.contains("chalao")) {
             val cleanQuery = goal
                 .replace(Regex("youtube", RegexOption.IGNORE_CASE), "")
                 .replace("યુટ્યુબ", "")
@@ -55,7 +55,7 @@ object AgentBrain {
             }
         }
 
-        if (lower.contains("ઓપન") || lower.contains("ખોલ") || lower.contains("open")) {
+        if (lower.contains("open") || lower.contains("khol") || lower.contains("kholo")) {
             val appTarget = goal
                 .replace("ઓપન કરો", "")
                 .replace("ઓપન કર", "")
@@ -72,19 +72,19 @@ object AgentBrain {
         }
 
         if (srv != null) {
-            if (lower.contains("સ્ક્રોલ") || lower.contains("નીચે") || lower.contains("scroll")) {
+            if (lower.contains("scroll") || lower.contains("niche") || lower.contains("upar")) {
                 VoiceSpeaker.speak(context, "જી સર, નીચે સ્ક્રોલ કરું છું.")
                 srv.scrollDown()
                 onUpdate("Done: સ્ક્રોલ કર્યું")
                 return
             }
-            if (lower.contains("હોમ") || lower.contains("home")) {
+            if (lower.contains("home")) {
                 VoiceSpeaker.speak(context, "જી સર, હોમ પર જાઉં છું.")
                 srv.goHome()
                 onUpdate("Done: હોમ")
                 return
             }
-            if (lower.contains("પાછળ") || lower.contains("બેક") || lower.contains("back")) {
+            if (lower.contains("back") || lower.contains("piche") || lower.contains("pachhal")) {
                 VoiceSpeaker.speak(context, "જી સર, પાછળ જાઉં છું.")
                 srv.goBack()
                 onUpdate("Done: બેક")
