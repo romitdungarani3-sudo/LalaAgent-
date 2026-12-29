@@ -32,20 +32,22 @@ class FloatingBubbleService : Service(), SensorEventListener {
 
     private lateinit var wm: WindowManager
     private lateinit var bv: View
+    private lateinit var bubbleParams: WindowManager.LayoutParams
     private lateinit var ev: View
-    private lateinit var lo: View
     private lateinit var cursorView: TextView
     private lateinit var cursorParams: WindowManager.LayoutParams
     private lateinit var flContainer: FrameLayout
     private lateinit var ivPhoto: ImageView
     private lateinit var btn: TextView
     private lateinit var card: TextView
-    private lateinit var liveTxt: TextView
     private var sr: SpeechRecognizer? = null
     private var listening = false
+    private var isDocked = false
     private var anim: ValueAnimator? = null
     private var sm: SensorManager? = null
     private var lastShake = 0L
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val autoDockRunnable = Runnable { dockToEdge() }
 
     override fun onBind(i: Intent?): IBinder? = null
 
@@ -59,50 +61,69 @@ class FloatingBubbleService : Service(), SensorEventListener {
 
         val flag = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
 
+        // Subtle RGB Edge Glow
         ev = View(this)
-        val bd = GradientDrawable().apply { setColor(Color.TRANSPARENT); setStroke(16, Color.parseColor("#0A84FF")); cornerRadius = 65f }
+        val bd = GradientDrawable().apply { setColor(Color.TRANSPARENT); setStroke(12, Color.parseColor("#0A84FF")); cornerRadius = 65f }
         ev.background = bd; ev.visibility = View.GONE
         wm.addView(ev, WindowManager.LayoutParams(-1, -1, flag, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT))
 
         anim = ValueAnimator.ofArgb(Color.parseColor("#0A84FF"), Color.parseColor("#BF5AF2"), Color.parseColor("#FF375F"), Color.parseColor("#30D158"), Color.parseColor("#0A84FF")).apply {
-            duration = 2200; repeatCount = ValueAnimator.INFINITE; addUpdateListener { bd.setStroke(16, it.animatedValue as Int) }
+            duration = 2200; repeatCount = ValueAnimator.INFINITE; addUpdateListener { bd.setStroke(12, it.animatedValue as Int) }
         }
 
-        cursorView = TextView(this).apply { text = "↖️"; textSize = 26f; visibility = View.GONE }
+        // Small Pointer Arrow Cursor
+        cursorView = TextView(this).apply { text = "↖️"; textSize = 24f; visibility = View.GONE }
         cursorParams = WindowManager.LayoutParams(-2, -2, flag, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT).apply {
             gravity = Gravity.TOP or Gravity.START; x = 500; y = 900
         }
         wm.addView(cursorView, cursorParams)
 
-        lo = LayoutInflater.from(this).inflate(R.layout.layout_listening_overlay, null)
-        liveTxt = lo.findViewById(R.id.tvLiveTranscript)
-        lo.findViewById<Button>(R.id.btnDoneListen).setOnClickListener { sr?.stopListening() }
-        lo.findViewById<TextView>(R.id.btnCancelListen).setOnClickListener { sr?.cancel(); listening = false; lo.visibility = View.GONE; glow(false) }
-        lo.visibility = View.GONE
-        wm.addView(lo, WindowManager.LayoutParams(-1, -1, flag, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT))
-
+        // Compact Side-Pill Bubble (No Full-Screen Overlay!)
         bv = LayoutInflater.from(this).inflate(R.layout.layout_floating_bubble, null)
         flContainer = bv.findViewById(R.id.flBubbleContainer)
         ivPhoto = bv.findViewById(R.id.ivBubblePhoto)
         btn = bv.findViewById(R.id.tvBubbleBtn)
         card = bv.findViewById(R.id.tvStatusCard)
 
-        ObjectAnimator.ofFloat(flContainer, "translationY", -7f, 7f).apply { duration = 1100; repeatMode = ValueAnimator.REVERSE; repeatCount = ValueAnimator.INFINITE; start() }
         applyCustomAppearance()
 
-        val p = WindowManager.LayoutParams(-2, -2, flag, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT).apply { gravity = Gravity.CENTER_VERTICAL or Gravity.END; x = 20 }
-        wm.addView(bv, p); setupSR()
+        bubbleParams = WindowManager.LayoutParams(
+            -2, -2, flag,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.CENTER_VERTICAL or Gravity.END
+            x = 12
+        }
+        wm.addView(bv, bubbleParams)
+        setupSR()
 
         bv.setOnTouchListener(object : View.OnTouchListener {
             var ix = 0; var iy = 0; var tx = 0f; var ty = 0f; var dt = 0L
             override fun onTouch(v: View?, e: MotionEvent): Boolean {
                 when (e.action) {
-                    MotionEvent.ACTION_DOWN -> { ix = p.x; iy = p.y; tx = e.rawX; ty = e.rawY; dt = System.currentTimeMillis(); return true }
-                    MotionEvent.ACTION_MOVE -> { p.x = ix - (e.rawX - tx).toInt(); p.y = iy + (e.rawY - ty).toInt(); wm.updateViewLayout(bv, p); return true }
+                    MotionEvent.ACTION_DOWN -> {
+                        mainHandler.removeCallbacks(autoDockRunnable)
+                        ix = bubbleParams.x; iy = bubbleParams.y; tx = e.rawX; ty = e.rawY; dt = System.currentTimeMillis()
+                        return true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        bubbleParams.x = ix - (e.rawX - tx).toInt()
+                        bubbleParams.y = iy + (e.rawY - ty).toInt()
+                        try { wm.updateViewLayout(bv, bubbleParams) } catch (_: Exception) {}
+                        return true
+                    }
                     MotionEvent.ACTION_UP -> {
                         if (Math.abs(e.rawX - tx) < 15 && Math.abs(e.rawY - ty) < 15) {
-                            if (System.currentTimeMillis() - dt > 600) startActivity(Intent(this@FloatingBubbleService, MainActivity::class.java).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
-                            else startListen()
+                            if (System.currentTimeMillis() - dt > 650) {
+                                undockFromEdge()
+                                startActivity(Intent(this@FloatingBubbleService, MainActivity::class.java).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                            } else {
+                                undockFromEdge()
+                                startListen()
+                            }
+                        } else {
+                            scheduleAutoDock()
                         }
                         return true
                     }
@@ -110,7 +131,50 @@ class FloatingBubbleService : Service(), SensorEventListener {
                 return false
             }
         })
-        VoiceSpeaker.speak(this, "Ji sir, Lala AI Pro ready hai.")
+        VoiceSpeaker.speak(this, "Ji sir, Lala AI ready hai.")
+        scheduleAutoDock()
+    }
+
+    private fun scheduleAutoDock() {
+        mainHandler.removeCallbacks(autoDockRunnable)
+        if (!listening) {
+            mainHandler.postDelayed(autoDockRunnable, 3000)
+        }
+    }
+
+    private fun dockToEdge() {
+        if (listening || isDocked) return
+        isDocked = true
+        card.visibility = View.GONE
+        val prefs = getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
+        val sizeDp = prefs.getInt("bubble_size", 58)
+        val halfPx = -(sizeDp * resources.displayMetrics.density * 0.48f).toInt()
+
+        flContainer.animate().alpha(0.55f).setDuration(250).start()
+        val startX = bubbleParams.x
+        ValueAnimator.ofInt(startX, halfPx).apply {
+            duration = 260
+            addUpdateListener { a ->
+                bubbleParams.x = a.animatedValue as Int
+                try { wm.updateViewLayout(bv, bubbleParams) } catch (_: Exception) {}
+            }
+            start()
+        }
+    }
+
+    private fun undockFromEdge() {
+        mainHandler.removeCallbacks(autoDockRunnable)
+        isDocked = false
+        flContainer.animate().alpha(1.0f).setDuration(180).start()
+        val startX = bubbleParams.x
+        ValueAnimator.ofInt(startX, 14).apply {
+            duration = 200
+            addUpdateListener { a ->
+                bubbleParams.x = a.animatedValue as Int
+                try { wm.updateViewLayout(bv, bubbleParams) } catch (_: Exception) {}
+            }
+            start()
+        }
     }
 
     fun applyCustomAppearance() {
@@ -150,9 +214,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
 
     private fun getCircularBitmap(bmp: Bitmap): Bitmap {
         val size = Math.min(bmp.width, bmp.height)
-        val x = (bmp.width - size) / 2
-        val y = (bmp.height - size) / 2
-        val squared = Bitmap.createBitmap(bmp, x, y, size, size)
+        val squared = Bitmap.createBitmap(bmp, (bmp.width - size) / 2, (bmp.height - size) / 2, size, size)
         val output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(output)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -168,7 +230,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
         val startX = cursorParams.x.toFloat()
         val startY = cursorParams.y.toFloat()
         ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 320
+            duration = 300
             addUpdateListener { a ->
                 val f = a.animatedValue as Float
                 cursorParams.x = (startX + (targetX - startX) * f).toInt()
@@ -177,48 +239,80 @@ class FloatingBubbleService : Service(), SensorEventListener {
             }
             start()
         }
-        cursorView.animate().scaleX(1.35f).scaleY(1.35f).setDuration(180).withEndAction {
-            cursorView.animate().scaleX(1.0f).scaleY(1.0f).setDuration(180).start()
+        cursorView.animate().scaleX(1.35f).scaleY(1.35f).setDuration(160).withEndAction {
+            cursorView.animate().scaleX(1.0f).scaleY(1.0f).setDuration(160).start()
         }.start()
-        Handler(Looper.getMainLooper()).postDelayed({ cursorView.visibility = View.GONE }, 1500)
+        mainHandler.postDelayed({ cursorView.visibility = View.GONE }, 1400)
     }
 
     override fun onSensorChanged(e: SensorEvent?) {
         if (e?.sensor?.type == Sensor.TYPE_ACCELEROMETER) {
             val g = sqrt(((e.values[0]/9.81f)*(e.values[0]/9.81f) + (e.values[1]/9.81f)*(e.values[1]/9.81f) + (e.values[2]/9.81f)*(e.values[2]/9.81f)).toDouble()).toFloat()
-            if (g > 2.3f && System.currentTimeMillis() - lastShake > 2000 && !listening) { lastShake = System.currentTimeMillis(); startListen() }
+            if (g > 2.3f && System.currentTimeMillis() - lastShake > 2000 && !listening) {
+                lastShake = System.currentTimeMillis()
+                undockFromEdge()
+                startListen()
+            }
         }
     }
     override fun onAccuracyChanged(s: Sensor?, a: Int) {}
 
-    private fun glow(on: Boolean, txt: String = "") {
-        if (on) { ev.visibility = View.VISIBLE; if (anim?.isStarted == false) anim?.start(); if (txt.isNotEmpty()) { card.text = txt; card.visibility = View.VISIBLE } }
-        else { ev.visibility = View.GONE; anim?.cancel(); card.visibility = View.GONE }
+    private fun showSideCard(on: Boolean, txt: String = "") {
+        if (on) {
+            ev.visibility = View.VISIBLE
+            if (anim?.isStarted == false) anim?.start()
+            if (txt.isNotEmpty()) {
+                card.text = txt
+                card.visibility = View.VISIBLE
+            }
+        } else {
+            ev.visibility = View.GONE
+            anim?.cancel()
+            card.visibility = View.GONE
+            scheduleAutoDock()
+        }
     }
 
     private fun setupSR() {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) return
         sr = SpeechRecognizer.createSpeechRecognizer(this).apply {
             setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(b: Bundle?) { listening = true; liveTxt.text = "Bolo sir..."; lo.visibility = View.VISIBLE; glow(true) }
+                override fun onReadyForSpeech(b: Bundle?) {
+                    listening = true
+                    showSideCard(true, "🎙️ Bolo sir...")
+                }
                 override fun onBeginningOfSpeech() {}
                 override fun onRmsChanged(f: Float) {}
                 override fun onBufferReceived(b: ByteArray?) {}
-                override fun onEndOfSpeech() { listening = false; lo.visibility = View.GONE; glow(true, "Thinking...") }
-                override fun onError(e: Int) { listening = false; lo.visibility = View.GONE; glow(false) }
+                override fun onEndOfSpeech() {
+                    listening = false
+                    showSideCard(true, "⏳ Thinking...")
+                }
+                override fun onError(e: Int) {
+                    listening = false
+                    showSideCard(false)
+                }
                 override fun onResults(r: Bundle?) {
-                    listening = false; lo.visibility = View.GONE
+                    listening = false
                     val cmd = r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
                     if (cmd.isNotEmpty()) {
-                        glow(true, cmd)
+                        showSideCard(true, cmd)
                         animateCursor(540f, 850f)
                         AgentBrain.executeGoal(this@FloatingBubbleService, cmd) { st ->
                             card.text = st
-                            if (st.startsWith("Done") || st.startsWith("Error") || st.startsWith("Safety")) Handler(Looper.getMainLooper()).postDelayed({ glow(false) }, 2000)
+                            if (st.startsWith("Done") || st.startsWith("Error") || st.startsWith("Safety")) {
+                                mainHandler.postDelayed({ showSideCard(false) }, 1800)
+                            }
                         }
-                    } else glow(false)
+                    } else {
+                        showSideCard(false)
+                    }
                 }
-                override fun onPartialResults(b: Bundle?) { b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { if (it.isNotEmpty()) liveTxt.text = it } }
+                override fun onPartialResults(b: Bundle?) {
+                    b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let {
+                        if (it.isNotEmpty()) card.text = "🎙️ $it"
+                    }
+                }
                 override fun onEvent(t: Int, b: Bundle?) {}
             })
         }
@@ -227,12 +321,20 @@ class FloatingBubbleService : Service(), SensorEventListener {
     private fun startListen() {
         if (sr == null) setupSR()
         if (listening) return
-        try { sr?.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply { putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM); putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN"); putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true) }) }
-        catch (e: Exception) { Toast.makeText(this, "Mic permission Lala AI se dein", Toast.LENGTH_SHORT).show() }
+        try {
+            sr?.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            })
+        } catch (e: Exception) {
+            Toast.makeText(this, "Mic permission Lala AI se dein", Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun onDestroy() {
-        super.onDestroy(); instance = null; sm?.unregisterListener(this); sr?.destroy(); anim?.cancel()
-        if (::bv.isInitialized) wm.removeView(bv); if (::ev.isInitialized) wm.removeView(ev); if (::lo.isInitialized) wm.removeView(lo); if (::cursorView.isInitialized) wm.removeView(cursorView)
+        super.onDestroy(); instance = null; mainHandler.removeCallbacks(autoDockRunnable)
+        sm?.unregisterListener(this); sr?.destroy(); anim?.cancel()
+        if (::bv.isInitialized) wm.removeView(bv); if (::ev.isInitialized) wm.removeView(ev); if (::cursorView.isInitialized) wm.removeView(cursorView)
     }
 }
