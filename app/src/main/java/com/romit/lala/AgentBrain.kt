@@ -29,7 +29,7 @@ object AgentBrain {
             }
         }
 
-        if (lower.contains("search") || lower.contains("sarch") || lower.contains("charch") || lower.contains("chalao") || lower.contains("lagao")) {
+        if (lower.contains("youtube") && (lower.contains("search") || lower.contains("sarch") || lower.contains("charch") || lower.contains("chalao") || lower.contains("lagao"))) {
             val q = goal.replace(Regex("youtube|open|kholo|khol|search|sarch|charch|chalao|lagao|kar|aur", RegexOption.IGNORE_CASE), "").trim()
             if (q.isNotEmpty()) {
                 VoiceSpeaker.speak(context, "Ji sir, $q search kar raha hoon.")
