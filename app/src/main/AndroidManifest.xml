@@ -19,6 +19,7 @@
         </intent>
     </queries>
     <application
+        android:name=".LalaApp"
         android:allowBackup="true"
         android:icon="@drawable/ic_lala_launcher"
         android:roundIcon="@drawable/ic_lala_launcher"

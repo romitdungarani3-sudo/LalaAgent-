@@ -299,6 +299,15 @@ object AgentBrain {
             if (lower.contains("back") || lower.contains("piche")) { srv.goBack(); onUpdate("Done: Back"); return }
         }
 
+
+        val cmNet = context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val activeNet = cmNet.activeNetwork
+        if (activeNet == null) {
+            VoiceSpeaker.speak(context, "Sir, internet band hai. Offline commands chalu hain.")
+            onUpdate("Offline: Internet is OFF")
+            return
+        }
+
         val key = prefs.getString("api_key", "") ?: ""
         if (key.isEmpty()) { onUpdate("Error: Save Gemini Key"); return }
 

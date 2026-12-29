@@ -74,6 +74,13 @@ class MainActivity : AppCompatActivity() {
 
         etApiKey.setText(prefs.getString("api_key", ""))
 
+        val lastCrash = prefs.getString("last_crash_log", null)
+        if (!lastCrash.isNullOrEmpty()) {
+            tvLog.text = "⚠️ Previous Crash Report Found:\n$lastCrash"
+            prefs.edit().remove("last_crash_log").apply()
+        }
+
+
         findViewById<TextView>(R.id.btnHelpList).setOnClickListener {
             tvLog.text = "=== 38+ LALA AI COMMANDS ===\n" +
                 "• Macros: Good morning | Good night | Driving mode\n" +
