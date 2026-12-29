@@ -31,6 +31,9 @@ class FloatingBubbleService : Service(), SensorEventListener {
         fun refreshAppearance() {
             Handler(Looper.getMainLooper()).post { instance?.applyCustomAppearance() }
         }
+        fun toggleWakeWord(enable: Boolean) {
+            Handler(Looper.getMainLooper()).post { instance?.setWakeWordState(enable) }
+        }
     }
 
     private lateinit var wm: WindowManager
@@ -44,7 +47,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
     private lateinit var btn: TextView
     private lateinit var card: TextView
     private var sr: SpeechRecognizer? = null
-    private var listening = false
+    private var isActiveCommandMode = false
     private var isDocked = false
     private var anim: ValueAnimator? = null
     private var sm: SensorManager? = null
@@ -121,8 +124,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
                                 undockFromEdge()
                                 startActivity(Intent(this@FloatingBubbleService, MainActivity::class.java).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
                             } else {
-                                undockFromEdge()
-                                startListen()
+                                activateBubbleForCommand(true)
                             }
                         } else {
                             scheduleAutoDock()
@@ -135,6 +137,48 @@ class FloatingBubbleService : Service(), SensorEventListener {
         })
         VoiceSpeaker.speak(this, "Ji sir, Lala AI active hai.")
         scheduleAutoDock()
+        if (isWakeWordEnabled()) startPassiveWakeWordLoop()
+    }
+
+    private fun isWakeWordEnabled(): Boolean =
+        getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).getBoolean("wake_word_on", false)
+
+    fun setWakeWordState(enable: Boolean) {
+        getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).edit().putBoolean("wake_word_on", enable).apply()
+        if (enable) {
+            VoiceSpeaker.speak(this, "Ji sir, Hey Lala wake word on kar diya hai.")
+            startPassiveWakeWordLoop()
+        } else {
+            isActiveCommandMode = false
+            try { sr?.cancel() } catch (_: Exception) {}
+            VoiceSpeaker.speak(this, "Ji sir, wake word off kar diya hai.")
+        }
+    }
+
+    private fun activateBubbleForCommand(speakGreeting: Boolean) {
+        undockFromEdge()
+        isActiveCommandMode = true
+        showSideCard(true, "🎙️ Bolo sir...")
+        if (speakGreeting) VoiceSpeaker.speak(this, "Ji sir, boliye.")
+        restartRecognizer()
+    }
+
+    private fun startPassiveWakeWordLoop() {
+        if (!isWakeWordEnabled()) return
+        isActiveCommandMode = false
+        mainHandler.postDelayed({ if (isWakeWordEnabled()) restartRecognizer() }, 450)
+    }
+
+    private fun restartRecognizer() {
+        try {
+            sr?.cancel()
+            sr?.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 450L)
+            })
+        } catch (_: Exception) {}
     }
 
     private fun startForegroundNotification() {
@@ -146,7 +190,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
         val openIntent = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val notif = NotificationCompat.Builder(this, channelId)
             .setContentTitle("Lala AI Pro Active")
-            .setContentText("Tap bubble or shake phone to give commands")
+            .setContentText("Tap bubble, shake phone, or say Hey Lala")
             .setSmallIcon(R.drawable.ic_lala_launcher)
             .setContentIntent(openIntent)
             .setOngoing(true)
@@ -167,11 +211,11 @@ class FloatingBubbleService : Service(), SensorEventListener {
 
     private fun scheduleAutoDock() {
         mainHandler.removeCallbacks(autoDockRunnable)
-        if (!listening) mainHandler.postDelayed(autoDockRunnable, 3000)
+        if (!isActiveCommandMode) mainHandler.postDelayed(autoDockRunnable, 3000)
     }
 
     private fun dockToEdge() {
-        if (listening || isDocked) return
+        if (isActiveCommandMode || isDocked) return
         isDocked = true
         card.visibility = View.GONE
         val sizeDp = getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).getInt("bubble_size", 58)
@@ -245,8 +289,8 @@ class FloatingBubbleService : Service(), SensorEventListener {
     override fun onSensorChanged(e: SensorEvent?) {
         if (e?.sensor?.type == Sensor.TYPE_ACCELEROMETER) {
             val g = sqrt(((e.values[0]/9.81f)*(e.values[0]/9.81f) + (e.values[1]/9.81f)*(e.values[1]/9.81f) + (e.values[2]/9.81f)*(e.values[2]/9.81f)).toDouble()).toFloat()
-            if (g > 2.3f && System.currentTimeMillis() - lastShake > 2000 && !listening) {
-                lastShake = System.currentTimeMillis(); wakeUpScreen(); undockFromEdge(); startListen()
+            if (g > 2.3f && System.currentTimeMillis() - lastShake > 2000 && !isActiveCommandMode) {
+                lastShake = System.currentTimeMillis(); wakeUpScreen(); activateBubbleForCommand(true)
             }
         }
     }
@@ -257,41 +301,62 @@ class FloatingBubbleService : Service(), SensorEventListener {
         else { ev.visibility = View.GONE; anim?.cancel(); card.visibility = View.GONE; scheduleAutoDock() }
     }
 
+    private fun containsWakeWord(text: String): Boolean {
+        val low = text.lowercase()
+        return low.contains("lala") || low.contains("la la")
+    }
+
+    private fun stripWakeWord(text: String): String =
+        text.replace(Regex("hey\s*lala|lala|la\s*la", RegexOption.IGNORE_CASE), "").trim()
+
     private fun setupSR() {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) return
         sr = SpeechRecognizer.createSpeechRecognizer(this).apply {
             setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(b: Bundle?) { listening = true; showSideCard(true, "🎙️ Bolo sir...") }
+                override fun onReadyForSpeech(b: Bundle?) { if (isActiveCommandMode) showSideCard(true, "🎙️ Bolo sir...") }
                 override fun onBeginningOfSpeech() {}
                 override fun onRmsChanged(f: Float) {}
                 override fun onBufferReceived(b: ByteArray?) {}
-                override fun onEndOfSpeech() { listening = false; showSideCard(true, "⏳ Thinking...") }
-                override fun onError(e: Int) { listening = false; showSideCard(false) }
-                override fun onResults(r: Bundle?) {
-                    listening = false
-                    val cmd = r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
-                    if (cmd.isNotEmpty()) {
-                        showSideCard(true, cmd)
-                        animateCursor(540f, 850f)
-                        AgentBrain.executeGoal(this@FloatingBubbleService, cmd) { st ->
-                            card.text = st
-                            if (st.startsWith("Done") || st.startsWith("Error") || st.startsWith("Safety")) mainHandler.postDelayed({ showSideCard(false) }, 1800)
-                        }
-                    } else showSideCard(false)
+                override fun onEndOfSpeech() { if (isActiveCommandMode) showSideCard(true, "⏳ Thinking...") }
+                override fun onError(e: Int) {
+                    if (isActiveCommandMode) { isActiveCommandMode = false; showSideCard(false) }
+                    if (isWakeWordEnabled()) mainHandler.postDelayed({ restartRecognizer() }, 600)
                 }
-                override fun onPartialResults(b: Bundle?) { b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { if (it.isNotEmpty()) card.text = "🎙️ $it" } }
+                override fun onResults(r: Bundle?) {
+                    val spoken = r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
+                    if (!isActiveCommandMode) {
+                        if (containsWakeWord(spoken)) {
+                            val extra = stripWakeWord(spoken)
+                            if (extra.isNotEmpty()) { undockFromEdge(); showSideCard(true, extra); runFinalCommand(extra) }
+                            else activateBubbleForCommand(true)
+                        } else if (isWakeWordEnabled()) {
+                            mainHandler.postDelayed({ restartRecognizer() }, 300)
+                        }
+                    } else {
+                        isActiveCommandMode = false
+                        val cmd = stripWakeWord(spoken)
+                        if (cmd.isNotEmpty()) { showSideCard(true, cmd); runFinalCommand(cmd) }
+                        else { showSideCard(false); startPassiveWakeWordLoop() }
+                    }
+                }
+                override fun onPartialResults(b: Bundle?) {
+                    val p = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
+                    if (!isActiveCommandMode && containsWakeWord(p)) { undockFromEdge(); showSideCard(true, "🎙️ Ji sir...") }
+                    else if (isActiveCommandMode && p.isNotEmpty()) card.text = "🎙️ $p"
+                }
                 override fun onEvent(t: Int, b: Bundle?) {}
             })
         }
     }
 
-    private fun startListen() {
-        if (sr == null) setupSR()
-        if (listening) return
-        try { sr?.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply { putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM); putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN"); putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 450L)
-                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 450L) }) }
-        catch (e: Exception) { Toast.makeText(this, "Mic permission Lala AI se dein", Toast.LENGTH_SHORT).show() }
+    private fun runFinalCommand(cmd: String) {
+        animateCursor(540f, 850f)
+        AgentBrain.executeGoal(this, cmd) { st ->
+            card.text = st
+            if (st.startsWith("Done") || st.startsWith("Error") || st.startsWith("Safety")) {
+                mainHandler.postDelayed({ showSideCard(false); startPassiveWakeWordLoop() }, 1800)
+            }
+        }
     }
 
     override fun onDestroy() {

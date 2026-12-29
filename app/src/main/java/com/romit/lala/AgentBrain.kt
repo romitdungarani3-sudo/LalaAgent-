@@ -35,6 +35,20 @@ object AgentBrain {
         val srv = AgentAccessibilityService.instance
         val prefs = context.getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
 
+
+        if (lower.contains("wake word") || lower.contains("hey lala")) {
+            if (lower.contains("off") || lower.contains("band")) {
+                FloatingBubbleService.toggleWakeWord(false)
+                onUpdate("Done: Wake-Word OFF")
+                return
+            }
+            if (lower.contains("on") || lower.contains("chalu")) {
+                FloatingBubbleService.toggleWakeWord(true)
+                onUpdate("Done: Wake-Word ON")
+                return
+            }
+        }
+
         if (lower.contains("good morning")) {
             val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
             am.ringerMode = AudioManager.RINGER_MODE_NORMAL
@@ -148,7 +162,7 @@ object AgentBrain {
             onUpdate("Done: $res")
             return
         }
-        val calcM = Regex("(\\d+)\\s*([+*/x-])\\s*(\\d+)").find(lower)
+        val calcM = Regex("(\\d+)\\s*([+*/-])\\s*(\\d+)").find(lower)
         if (calcM != null) {
             val a = calcM.groupValues[1].toDouble(); val b = calcM.groupValues[3].toDouble()
             val ans = when (calcM.groupValues[2]) { "+" -> a + b; "-" -> a - b; "*", "x" -> a * b; "/" -> if (b != 0.0) a / b else 0.0; else -> 0.0 }

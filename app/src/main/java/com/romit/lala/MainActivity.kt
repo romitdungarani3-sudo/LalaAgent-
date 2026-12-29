@@ -63,6 +63,14 @@ class MainActivity : AppCompatActivity() {
         btnOtp = findViewById(R.id.btnOtpAccess)
 
         val prefs = getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
+
+        tvLog.movementMethod = android.text.method.ScrollingMovementMethod()
+        val swWake = findViewById<Switch>(R.id.swWakeWord)
+        swWake.isChecked = prefs.getBoolean("wake_word_on", false)
+        swWake.setOnCheckedChangeListener { _, isChecked ->
+            FloatingBubbleService.toggleWakeWord(isChecked)
+        }
+
         etApiKey.setText(prefs.getString("api_key", ""))
 
         findViewById<TextView>(R.id.btnHelpList).setOnClickListener {

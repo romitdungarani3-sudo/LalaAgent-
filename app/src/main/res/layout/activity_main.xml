@@ -126,6 +126,17 @@
             </LinearLayout>
         </LinearLayout>
 
+        <Switch
+            android:id="@+id/swWakeWord"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="🎙️ Hey Lala Wake-Word (Always Listen)"
+            android:textColor="#F5E6D3"
+            android:textSize="14sp"
+            android:background="@drawable/ios_card_bg"
+            android:padding="12dp"
+            android:layout_marginBottom="10dp"/>
+
         <!-- Permissions Row -->
         <LinearLayout
             android:layout_width="match_parent"

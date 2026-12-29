@@ -85,7 +85,7 @@ class AgentAccessibilityService : AccessibilityService() {
         FloatingBubbleService.moveCursorTo(r.centerX().toFloat(), r.centerY().toFloat())
         inp.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
         val b = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, txt) }
-        return inp.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b)
+        val ok = inp.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b); if (Build.VERSION.SDK_INT >= 30) inp.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id); return ok
     }
 
     private fun findEdit(n: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
