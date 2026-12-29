@@ -11,6 +11,7 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.*
+import android.os.PowerManager
 import android.speech.*
 import android.view.*
 import android.widget.*

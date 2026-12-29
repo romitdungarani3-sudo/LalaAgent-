@@ -19,6 +19,43 @@ object AgentBrain {
         val lower = goal.lowercase()
         val srv = AgentAccessibilityService.instance
 
+
+        // Global Feature 1: Save & Recall Personal Memory
+        if (lower.startsWith("yaad rakh") || lower.startsWith("remember")) {
+            val fact = goal.replace(Regex("yaad rakh|remember|ke", RegexOption.IGNORE_CASE), "").trim()
+            val oldMem = context.getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).getString("user_memory", "") ?: ""
+            context.getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).edit().putString("user_memory", "$oldMem | $fact").apply()
+            VoiceSpeaker.speak(context, "Ji sir, maine yaad rakh liya hai.")
+            onUpdate("Memory Saved: $fact")
+            return
+        }
+
+        // Global Feature 2: Instant Alarm / Timer
+        if (lower.contains("alarm") || lower.contains("timer")) {
+            val mins = Regex("\\d+").find(lower)?.value?.toIntOrNull() ?: 5
+            val i = Intent(android.provider.AlarmClock.ACTION_SET_TIMER).apply {
+                putExtra(android.provider.AlarmClock.EXTRA_LENGTH, mins * 60)
+                putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            try {
+                context.startActivity(i)
+                VoiceSpeaker.speak(context, "Ji sir, $mins minute ka timer laga diya hai.")
+                onUpdate("Done: $mins min timer set")
+                return
+            } catch (_: Exception) {}
+        }
+
+        // Global Feature 3: Screen Reader & Summarizer ("Screen samjhao / padho")
+        if ((lower.contains("screen") || lower.contains("page") || lower.contains("kya likha")) && (lower.contains("samjha") || lower.contains("padh") || lower.contains("bata") || lower.contains("summary"))) {
+            if (srv != null) {
+                val txt = srv.getScreenElements().take(600)
+                VoiceSpeaker.speak(context, "Ji sir, screen par ye likha hai: " + txt.replace("|", " ").take(180))
+                onUpdate("Screen Summary: " + txt.take(250))
+                return
+            }
+        }
+
         if (lower.contains("otp")) {
             val otp = OtpNotificationService.lastOtp
             if (!otp.isNullOrEmpty() && srv != null) {
@@ -82,7 +119,8 @@ object AgentBrain {
                     break
                 }
                 val scr = s.getScreenElements().take(1200)
-                val prompt = "Hinglish Android Agent. Goal: $goal. App: $pkg. Screen: $scr. Reply raw JSON: {\"action\":\"OPEN_APP|CLICK|TYPE|SCROLL|BACK|HOME|DONE\",\"value\":\"target\",\"say\":\"Ji sir...\"}"
+                val mem = prefs.getString("user_memory", "none") ?: "none"
+                val prompt = "Global Hinglish AI Agent. User Memory: $mem. Goal: $goal. App: $pkg. Screen: $scr. Reply raw JSON: {\"action\":\"OPEN_APP|CLICK|TYPE|SCROLL|BACK|HOME|DONE\",\"value\":\"target\",\"say\":\"Ji sir...\"}"
                 try {
                     val res = callGem(key, prompt)
                     val act = res.getString("action")
