@@ -18,6 +18,7 @@ object AgentBrain {
     )
 
     fun executeGoal(context: Context, goal: String, onUpdate: (String) -> Unit) {
+        VoiceSpeaker.init(context)
         val prefs = context.getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
         val provider = prefs.getString("provider", "GEMINI") ?: "GEMINI"
         val apiKey = prefs.getString("api_key", "") ?: ""
@@ -55,6 +56,7 @@ object AgentBrain {
                     val value = responseJson.optString("value", "")
 
                     withContext(Dispatchers.Main) {
+                        if (step == 1) VoiceSpeaker.speak(context, "જી સર, ઓપન કરું છું")
                         onUpdate("Step $step: $action -> $value")
                     }
 
@@ -108,7 +110,7 @@ object AgentBrain {
     }
 
     private fun callGemini(apiKey: String, prompt: String): JSONObject {
-        val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey)
+        val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey)
         val conn = url.openConnection() as HttpURLConnection
         conn.requestMethod = "POST"
         conn.setRequestProperty("Content-Type", "application/json")
