@@ -197,7 +197,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
             .setContentIntent(openIntent)
             .setOngoing(true)
             .build()
-        startForeground(1001, notif)
+        try { startForeground(1001, notif) } catch (_: Exception) {}
     }
 
     private fun wakeUpScreen() {
