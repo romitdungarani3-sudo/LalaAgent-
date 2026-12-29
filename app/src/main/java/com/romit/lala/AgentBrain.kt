@@ -34,7 +34,7 @@ object AgentBrain {
             }
         }
 
-        if (lower.contains("સર્ચ") || lower.contains("search")) {
+        if (lower.contains("સર્ચ") || lower.contains("ચર્ચ") || lower.contains("search")) {
             val cleanQuery = goal
                 .replace(Regex("youtube", RegexOption.IGNORE_CASE), "")
                 .replace("યુટ્યુબ", "")
@@ -44,7 +44,7 @@ object AgentBrain {
                 .replace("ખોલ", "")
                 .replace("સર્ચ કરો", "")
                 .replace("સર્ચ કર", "")
-                .replace("સર્ચ", "")
+                .replace("સર્ચ", "").replace("ચર્ચ", "")
                 .replace(Regex("search", RegexOption.IGNORE_CASE), "")
                 .trim()
             if (cleanQuery.isNotEmpty()) {
@@ -197,7 +197,7 @@ object AgentBrain {
     }
 
     private fun callGemini(apiKey: String, prompt: String): JSONObject {
-        val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey)
+        val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey)
         val conn = url.openConnection() as HttpURLConnection
         conn.requestMethod = "POST"
         conn.setRequestProperty("Content-Type", "application/json")
