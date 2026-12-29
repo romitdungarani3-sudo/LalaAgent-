@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:background="#B3000000"
+    android:padding="24dp">
+
+    <TextView
+        android:id="@+id/tvCenterAvatar"
+        android:layout_width="110dp"
+        android:layout_height="110dp"
+        android:gravity="center"
+        android:text="🎧"
+        android:textSize="54sp"
+        android:background="@drawable/ios_pill_bubble"
+        android:layout_marginBottom="16dp"/>
+
+    <TextView
+        android:id="@+id/tvListeningTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="I am listening..."
+        android:textColor="#FFFFFF"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="8dp"/>
+
+    <TextView
+        android:id="@+id/tvLiveTranscript"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="બોલો સર..."
+        android:textColor="#F5E6D3"
+        android:textSize="16sp"
+        android:layout_marginBottom="24dp"/>
+
+    <Button
+        android:id="@+id/btnDoneListen"
+        android:layout_width="200dp"
+        android:layout_height="50dp"
+        android:text="Done"
+        android:backgroundTint="#D9A05B"
+        android:textColor="#12100E"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="10dp"/>
+
+    <TextView
+        android:id="@+id/btnCancelListen"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Cancel"
+        android:textColor="#AEAEB2"
+        android:textSize="15sp"
+        android:padding="10dp"/>
+</LinearLayout>
