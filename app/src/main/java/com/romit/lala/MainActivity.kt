@@ -1,10 +1,12 @@
 package com.romit.lala
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.speech.RecognizerIntent
@@ -20,6 +22,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvLog: TextView
     private lateinit var etApiKey: EditText
     private lateinit var etCommand: EditText
+    private lateinit var btnAcc: Button
+    private lateinit var btnOvr: Button
+    private lateinit var btnOtp: Button
 
     private val voiceLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         if (res.resultCode == RESULT_OK && res.data != null) {
@@ -33,13 +38,9 @@ class MainActivity : AppCompatActivity() {
         if (uri != null) {
             try {
                 val dest = File(filesDir, "custom_bubble.jpg")
-                contentResolver.openInputStream(uri)?.use { inp ->
-                    FileOutputStream(dest).use { out -> inp.copyTo(out) }
-                }
+                contentResolver.openInputStream(uri)?.use { inp -> FileOutputStream(dest).use { out -> inp.copyTo(out) } }
                 getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).edit()
-                    .putInt("bubble_style", 5)
-                    .putString("bubble_photo", dest.absolutePath)
-                    .apply()
+                    .putInt("bubble_style", 5).putString("bubble_photo", dest.absolutePath).apply()
                 FloatingBubbleService.refreshAppearance()
                 Toast.makeText(this, "Custom Photo Set!", Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
@@ -52,17 +53,20 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         VoiceSpeaker.init(this)
+        requestAllRuntimePermissions()
 
         etApiKey = findViewById(R.id.etApiKey)
         etCommand = findViewById(R.id.etCommand)
         tvLog = findViewById(R.id.tvLog)
+        btnAcc = findViewById(R.id.btnAccessibility)
+        btnOvr = findViewById(R.id.btnOverlay)
+        btnOtp = findViewById(R.id.btnOtpAccess)
 
         val prefs = getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
         etApiKey.setText(prefs.getString("api_key", ""))
 
-
         findViewById<TextView>(R.id.btnHelpList).setOnClickListener {
-            tvLog.text = "=== 38 LALA AI COMMANDS ===\n" +
+            tvLog.text = "=== 38+ LALA AI COMMANDS ===\n" +
                 "• Macros: Good morning | Good night | Driving mode\n" +
                 "• Search: YouTube par [song] search kar | Google par [topic] bata | Search kar [name]\n" +
                 "• Calls & OTP: Call kar [Name] | OTP dal | Clipboard paste kar\n" +
@@ -74,7 +78,7 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnSaveKey).setOnClickListener {
             prefs.edit().putString("provider", "GEMINI").putString("api_key", etApiKey.text.toString().trim()).apply()
-            Toast.makeText(this, "Gemini Key Saved!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Gemini 3.5 Lite Key Saved!", Toast.LENGTH_SHORT).show()
         }
 
         val setStyle = { style: Int ->
@@ -95,8 +99,7 @@ class MainActivity : AppCompatActivity() {
 
         sbSize.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
-                val dp = 40 + p
-                tvSize.text = "Size: ${dp}dp"
+                val dp = 40 + p; tvSize.text = "Size: ${dp}dp"
                 prefs.edit().putInt("bubble_size", dp).apply()
                 FloatingBubbleService.refreshAppearance()
             }
@@ -104,25 +107,17 @@ class MainActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(s: SeekBar?) {}
         })
 
-        findViewById<Button>(R.id.btnPickPhoto).setOnClickListener {
-            photoPicker.launch("image/*")
-        }
-
-        findViewById<Button>(R.id.btnAccessibility).setOnClickListener {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        }
-
-        findViewById<Button>(R.id.btnOverlay).setOnClickListener {
+        findViewById<Button>(R.id.btnPickPhoto).setOnClickListener { photoPicker.launch("image/*") }
+        btnAcc.setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        btnOvr.setOnClickListener {
             if (!Settings.canDrawOverlays(this)) {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             } else {
-                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(Intent(this, FloatingBubbleService::class.java)) else startService(Intent(this, FloatingBubbleService::class.java))
+                val svc = Intent(this, FloatingBubbleService::class.java)
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc) else startService(svc)
             }
         }
-
-        findViewById<Button>(R.id.btnOtpAccess).setOnClickListener {
-            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-        }
+        btnOtp.setOnClickListener { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
 
         findViewById<Button>(R.id.btnRunTask).setOnClickListener {
             val cmd = etCommand.text.toString().trim()
@@ -130,10 +125,32 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        updatePermissionBadges()
+    }
+
+    private fun updatePermissionBadges() {
+        val accOn = AgentAccessibilityService.instance != null
+        val ovrOn = Settings.canDrawOverlays(this)
+        val flat = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: ""
+        val otpOn = flat.contains(ComponentName(this, OtpNotificationService::class.java).flattenToString())
+
+        btnAcc.text = if (accOn) "✅ Screen" else "❌ Screen"
+        btnOvr.text = if (ovrOn) "🚀 Bubble" else "❌ Bubble"
+        btnOtp.text = if (otpOn) "✅ OTP" else "❌ OTP"
+    }
+
+    private fun requestAllRuntimePermissions() {
+        val perms = mutableListOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CALL_PHONE, Manifest.permission.READ_CONTACTS)
+        if (Build.VERSION.SDK_INT >= 33) perms.add(Manifest.permission.POST_NOTIFICATIONS)
+        val missing = perms.filter { ActivityCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) ActivityCompat.requestPermissions(this, missing.toTypedArray(), 101)
+    }
+
     private fun startVoice() {
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 101)
-            return
+            requestAllRuntimePermissions(); return
         }
         val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
