@@ -170,6 +170,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
     }
 
     private fun restartRecognizer() {
+        mainHandler.post {
         try {
             sr?.cancel()
             sr?.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -179,6 +180,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
                 putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 450L)
             })
         } catch (_: Exception) {}
+        }
     }
 
     private fun startForegroundNotification() {
@@ -207,6 +209,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
                 wl.acquire(4000L)
             }
         } catch (_: Exception) {}
+        }
     }
 
     private fun scheduleAutoDock() {

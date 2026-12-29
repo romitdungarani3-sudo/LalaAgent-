@@ -60,7 +60,9 @@ class AgentAccessibilityService : AccessibilityService() {
             if (c.isClickable) {
                 val r = Rect(); c.getBoundsInScreen(r)
                 FloatingBubbleService.moveCursorTo(r.centerX().toFloat(), r.centerY().toFloat())
-                return c.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                if (c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
+                tapXY(r.centerX().toFloat(), r.centerY().toFloat())
+                return true
             }
             c = c.parent
         }

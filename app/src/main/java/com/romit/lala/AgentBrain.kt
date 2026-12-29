@@ -170,6 +170,27 @@ object AgentBrain {
             onUpdate("Done: $ans")
             return
         }
+
+        // Direct WhatsApp Message by Contact Name ("WhatsApp par Adarsh ko hello bhej")
+        if (lower.contains("whatsapp") && (lower.contains("bhej") || lower.contains("send") || lower.contains("msg") || lower.contains("message"))) {
+            val cleaned = goal.replace(Regex("whatsapp|par|pe|ko|message|msg|bhejo|bhej|send|karo|kar", RegexOption.IGNORE_CASE), " ").trim().replace(Regex("\\s+"), " ")
+            val parts = cleaned.split(" ", limit = 2)
+            if (parts.size == 2) {
+                val contact = parts[0]; val msg = parts[1]
+                val num = findContactNumber(context, contact)
+                if (num.isNotEmpty()) {
+                    val cleanNum = num.replace(Regex("[^0-9]"), "")
+                    val finalNum = if (cleanNum.length == 10) "91$cleanNum" else cleanNum
+                    VoiceSpeaker.speak(context, "Ji sir, WhatsApp par $contact ko message bhej raha hoon.")
+                    val u = Uri.parse("https://whatsapp.com" + URLEncoder.encode(msg, "UTF-8"))
+                    context.startActivity(Intent(Intent.ACTION_VIEW, u).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); setPackage("com.whatsapp") })
+                    if (srv != null) Handler(Looper.getMainLooper()).postDelayed({ srv.clickByText("Send") }, 1800)
+                    onUpdate("Done: WhatsApp -> $contact")
+                    return
+                }
+            }
+        }
+
         if (lower.contains("otp")) {
             val otp = OtpNotificationService.lastOtp
             if (!otp.isNullOrEmpty() && srv != null) {
@@ -321,6 +342,23 @@ object AgentBrain {
                 }
             }
         }
+    }
+
+
+    private fun findContactNumber(ctx: Context, target: String): String {
+        var number = target.filter { it.isDigit() }
+        if (number.length < 5 && ActivityCompat.checkSelfPermission(ctx, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
+            ctx.contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, null, null, null, null)?.use {
+                while (it.moveToNext()) {
+                    val name = it.getString(it.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)) ?: ""
+                    if (name.contains(target, true)) {
+                        number = it.getString(it.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER)) ?: ""
+                        break
+                    }
+                }
+            }
+        }
+        return number
     }
 
     private fun makeDirectCall(ctx: Context, target: String): Boolean {
