@@ -26,7 +26,7 @@ object AgentBrain {
         // 1. Instant Offline Search on YouTube (No API quota needed, 0.1s speed)
         if (lower.contains("સર્ચ") || lower.contains("search")) {
             val cleanQuery = goal
-                .replace("youtube", "", ignoreCase = true)
+                .replace(Regex("youtube", RegexOption.IGNORE_CASE), "")
                 .replace("યુટ્યુબ", "")
                 .replace("ઓપન કરો અને", "")
                 .replace("ઓપન કર અને", "")
@@ -35,7 +35,7 @@ object AgentBrain {
                 .replace("સર્ચ કરો", "")
                 .replace("સર્ચ કર", "")
                 .replace("સર્ચ", "")
-                .replace("search", "", ignoreCase = true)
+                .replace(Regex("search", RegexOption.IGNORE_CASE), "")
                 .trim()
             if (cleanQuery.isNotEmpty()) {
                 VoiceSpeaker.speak(context, "જી સર, $cleanQuery સર્ચ કરું છું.")
@@ -53,7 +53,7 @@ object AgentBrain {
                 .replace("ઓપન", "")
                 .replace("ખોલો", "")
                 .replace("ખોલ", "")
-                .replace("open", "", ignoreCase = true)
+                .replace(Regex("open", RegexOption.IGNORE_CASE), "")
                 .trim()
             if (appTarget.isNotEmpty() && openAppByName(context, appTarget)) {
                 VoiceSpeaker.speak(context, "જી સર, $appTarget ઓપન કરું છું.")
