@@ -3,6 +3,7 @@ package com.romit.lala
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
+import android.graphics.Rect
 import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -32,7 +33,7 @@ class AgentAccessibilityService : AccessibilityService() {
         val root = rootInActiveWindow ?: return "Empty screen"
         val sb = StringBuilder()
         traverseNode(root, sb)
-        return sb.toString().take(3500)
+        return sb.toString().take(1200)
     }
 
     private fun traverseNode(node: AccessibilityNodeInfo?, sb: StringBuilder) {
@@ -52,7 +53,7 @@ class AgentAccessibilityService : AccessibilityService() {
         val root = rootInActiveWindow ?: return false
         val nodes = root.findAccessibilityNodeInfosByText(query)
         for (node in nodes) {
-            if (clickNodeOrParent(node)) return true
+            if (clickNodeWithCursor(node)) return true
         }
         return findAndClickByDesc(root, query)
     }
@@ -61,7 +62,7 @@ class AgentAccessibilityService : AccessibilityService() {
         if (node == null) return false
         val desc = node.contentDescription?.toString() ?: ""
         if (desc.contains(query, ignoreCase = true)) {
-            if (clickNodeOrParent(node)) return true
+            if (clickNodeWithCursor(node)) return true
         }
         for (i in 0 until node.childCount) {
             if (findAndClickByDesc(node.getChild(i), query)) return true
@@ -69,10 +70,13 @@ class AgentAccessibilityService : AccessibilityService() {
         return false
     }
 
-    private fun clickNodeOrParent(node: AccessibilityNodeInfo?): Boolean {
+    private fun clickNodeWithCursor(node: AccessibilityNodeInfo?): Boolean {
         var curr = node
         while (curr != null) {
             if (curr.isClickable) {
+                val rect = Rect()
+                curr.getBoundsInScreen(rect)
+                FloatingBubbleService.moveCursorTo(rect.centerX().toFloat(), rect.centerY().toFloat())
                 return curr.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             }
             curr = curr.parent
@@ -83,6 +87,9 @@ class AgentAccessibilityService : AccessibilityService() {
     fun typeText(textToType: String): Boolean {
         val root = rootInActiveWindow ?: return false
         val inputNode = findEditableNode(root) ?: return false
+        val rect = Rect()
+        inputNode.getBoundsInScreen(rect)
+        FloatingBubbleService.moveCursorTo(rect.centerX().toFloat(), rect.centerY().toFloat())
         inputNode.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
         val args = Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, textToType)
@@ -101,12 +108,13 @@ class AgentAccessibilityService : AccessibilityService() {
     }
 
     fun scrollDown() {
+        FloatingBubbleService.moveCursorTo(540f, 1200f)
         val path = Path().apply {
             moveTo(500f, 1500f)
             lineTo(500f, 500f)
         }
         val gesture = GestureDescription.Builder()
-            .addStroke(GestureDescription.StrokeDescription(path, 0, 300))
+            .addStroke(GestureDescription.StrokeDescription(path, 0, 250))
             .build()
         dispatchGesture(gesture, null, null)
     }

@@ -20,10 +20,21 @@ import kotlin.math.sqrt
 
 class FloatingBubbleService : Service(), SensorEventListener {
 
+    companion object {
+        var instance: FloatingBubbleService? = null
+        fun moveCursorTo(x: Float, y: Float) {
+            Handler(Looper.getMainLooper()).post {
+                instance?.animateCursor(x, y)
+            }
+        }
+    }
+
     private lateinit var wm: WindowManager
     private lateinit var bv: View
     private lateinit var ev: View
     private lateinit var lo: View
+    private lateinit var cursorView: TextView
+    private lateinit var cursorParams: WindowManager.LayoutParams
     private lateinit var btn: TextView
     private lateinit var card: TextView
     private lateinit var liveTxt: TextView
@@ -37,6 +48,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
         VoiceSpeaker.init(this)
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         sm = getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -52,6 +64,19 @@ class FloatingBubbleService : Service(), SensorEventListener {
         anim = ValueAnimator.ofArgb(Color.parseColor("#0A84FF"), Color.parseColor("#BF5AF2"), Color.parseColor("#FF375F"), Color.parseColor("#30D158"), Color.parseColor("#0A84FF")).apply {
             duration = 2200; repeatCount = ValueAnimator.INFINITE; addUpdateListener { bd.setStroke(16, it.animatedValue as Int) }
         }
+
+        // Animated AI Pointer Arrow Cursor
+        cursorView = TextView(this).apply {
+            text = "↖️"
+            textSize = 26f
+            visibility = View.GONE
+        }
+        cursorParams = WindowManager.LayoutParams(-2, -2, flag, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = 500
+            y = 900
+        }
+        wm.addView(cursorView, cursorParams)
 
         lo = LayoutInflater.from(this).inflate(R.layout.layout_listening_overlay, null)
         liveTxt = lo.findViewById(R.id.tvLiveTranscript)
@@ -87,6 +112,28 @@ class FloatingBubbleService : Service(), SensorEventListener {
         VoiceSpeaker.speak(this, "Ji sir, Lala AI ready hai.")
     }
 
+    fun animateCursor(targetX: Float, targetY: Float) {
+        cursorView.visibility = View.VISIBLE
+        val startX = cursorParams.x.toFloat()
+        val startY = cursorParams.y.toFloat()
+        ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 320
+            addUpdateListener { a ->
+                val f = a.animatedValue as Float
+                cursorParams.x = (startX + (targetX - startX) * f).toInt()
+                cursorParams.y = (startY + (targetY - startY) * f).toInt()
+                try { wm.updateViewLayout(cursorView, cursorParams) } catch (_: Exception) {}
+            }
+            start()
+        }
+        cursorView.animate().scaleX(1.35f).scaleY(1.35f).setDuration(180).withEndAction {
+            cursorView.animate().scaleX(1.0f).scaleY(1.0f).setDuration(180).start()
+        }.start()
+        Handler(Looper.getMainLooper()).postDelayed({
+            cursorView.visibility = View.GONE
+        }, 1600)
+    }
+
     override fun onSensorChanged(e: SensorEvent?) {
         if (e?.sensor?.type == Sensor.TYPE_ACCELEROMETER) {
             val g = sqrt(((e.values[0]/9.81f)*(e.values[0]/9.81f) + (e.values[1]/9.81f)*(e.values[1]/9.81f) + (e.values[2]/9.81f)*(e.values[2]/9.81f)).toDouble()).toFloat()
@@ -115,9 +162,10 @@ class FloatingBubbleService : Service(), SensorEventListener {
                     val cmd = r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
                     if (cmd.isNotEmpty()) {
                         glow(true, cmd)
+                        animateCursor(540f, 850f)
                         AgentBrain.executeGoal(this@FloatingBubbleService, cmd) { st ->
                             card.text = st
-                            if (st.startsWith("Done") || st.startsWith("Error") || st.startsWith("Safety")) Handler(Looper.getMainLooper()).postDelayed({ glow(false) }, 2500)
+                            if (st.startsWith("Done") || st.startsWith("Error") || st.startsWith("Safety")) Handler(Looper.getMainLooper()).postDelayed({ glow(false) }, 2000)
                         }
                     } else glow(false)
                 }
@@ -135,7 +183,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
     }
 
     override fun onDestroy() {
-        super.onDestroy(); sm?.unregisterListener(this); sr?.destroy(); anim?.cancel()
-        if (::bv.isInitialized) wm.removeView(bv); if (::ev.isInitialized) wm.removeView(ev); if (::lo.isInitialized) wm.removeView(lo)
+        super.onDestroy(); instance = null; sm?.unregisterListener(this); sr?.destroy(); anim?.cancel()
+        if (::bv.isInitialized) wm.removeView(bv); if (::ev.isInitialized) wm.removeView(ev); if (::lo.isInitialized) wm.removeView(lo); if (::cursorView.isInitialized) wm.removeView(cursorView)
     }
 }
