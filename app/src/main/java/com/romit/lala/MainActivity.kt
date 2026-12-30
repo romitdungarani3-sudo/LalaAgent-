@@ -53,6 +53,16 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         VoiceSpeaker.init(this)
+
+        val km = getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+        if (km.isKeyguardSecure && intent.getBooleanExtra("unlocked_ok", false).not()) {
+            @Suppress("DEPRECATION")
+            val authIntent = km.createConfirmDeviceCredentialIntent("Lala AI Pro Owner Lock", "Verify Fingerprint, Face or PIN to access Lala AI")
+            if (authIntent != null) {
+                startActivityForResult(authIntent, 909)
+            }
+        }
+
         requestAllRuntimePermissions()
 
         etApiKey = findViewById(R.id.etApiKey)

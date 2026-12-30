@@ -1,14 +1,26 @@
 package com.romit.lala
-import android.service.notification.*
+
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
 import java.util.regex.Pattern
+
 class OtpNotificationService : NotificationListenerService() {
- companion object { var lastOtp: String? = null }
- override fun onNotificationPosted(sbn: StatusBarNotification?) {
-  val e = sbn?.notification?.extras ?: return
-  val t = (e.getCharSequence("android.text")?.toString() ?: "") + " " + (e.getCharSequence("android.title")?.toString() ?: "")
-  if (t.contains("otp",true) || t.contains("code",true) || t.contains("aadhaar",true)) {
-   val m = Pattern.compile("\\b(\\d{4,6})\\b").matcher(t)
-   if (m.find()) lastOtp = m.group(1)
-  }
- }
+    companion object {
+        var lastOtp: String? = null
+        var lastNotification: String = "Abhi koi naya notification nahi hai sir."
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        val e = sbn?.notification?.extras ?: return
+        val title = e.getCharSequence("android.title")?.toString() ?: ""
+        val body = e.getCharSequence("android.text")?.toString() ?: ""
+        val combined = "$title: $body".trim()
+        if (combined.length > 3) {
+            lastNotification = combined.take(220)
+        }
+        if (combined.contains("otp", true) || combined.contains("code", true) || combined.contains("aadhaar", true)) {
+            val m = Pattern.compile("\\b(\\d{4,6})\\b").matcher(combined)
+            if (m.find()) lastOtp = m.group(1)
+        }
+    }
 }

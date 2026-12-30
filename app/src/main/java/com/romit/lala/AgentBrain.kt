@@ -76,6 +76,113 @@ object AgentBrain {
         }
 
 
+
+        // 1. Smart Notification Reader
+        if (lower.contains("notification padh") || lower.contains("naya message") || lower.contains("kya message aaya")) {
+            val msg = OtpNotificationService.lastNotification
+            VoiceSpeaker.speak(context, "Ji sir, aakhri notification ye hai: $msg")
+            onUpdate("🔔 $msg")
+            return
+        }
+
+        // 2. Incognito / Zero-Log Privacy Mode
+        if (lower.contains("privacy mode")) {
+            val on = !lower.contains("off") && !lower.contains("band")
+            prefs.edit().putBoolean("privacy_mode", on).apply()
+            VoiceSpeaker.speak(context, if (on) "Ji sir, Incognito privacy mode on hai." else "Ji sir, privacy mode off.")
+            onUpdate(if (on) "🕵️ Privacy Mode ON" else "✅ Privacy Mode OFF")
+            return
+        }
+
+        // 3. PDF Expense & Notes Exporter
+        if (lower.contains("pdf")) {
+            try {
+                val pdf = android.graphics.pdf.PdfDocument()
+                val pageInfo = android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, 1).create()
+                val page = pdf.startPage(pageInfo)
+                val paint = android.graphics.Paint().apply { textSize = 16f; color = android.graphics.Color.BLACK }
+                val total = prefs.getInt("total_expense", 0)
+                val expLog = prefs.getString("expense_log", "No expenses recorded.") ?: ""
+                val memLog = prefs.getString("user_memory", "No notes saved.") ?: ""
+                page.canvas.drawText("LALA AI PRO - EXPENSE & NOTES REPORT", 40f, 50f, paint)
+                page.canvas.drawText("Total Expense: Rs. $total", 40f, 85f, paint)
+                var yPos = 120f
+                for (line in (expLog + "\n--- Notes ---\n" + memLog).split("\n")) {
+                    page.canvas.drawText(line.take(70), 40f, yPos, paint)
+                    yPos += 24f
+                    if (yPos > 800f) break
+                }
+                pdf.finishPage(page)
+                val pdfFile = java.io.File(context.getExternalFilesDir(null), "Lala_Report.pdf")
+                java.io.FileOutputStream(pdfFile).use { pdf.writeTo(it) }
+                pdf.close()
+                VoiceSpeaker.speak(context, "Ji sir, Hisab ki PDF file bana di hai.")
+                onUpdate("📄 PDF Saved: ${pdfFile.name}")
+                return
+            } catch (e: Exception) {
+                onUpdate("PDF Error: ${e.message}")
+                return
+            }
+        }
+
+        // 4. SOS Emergency Guardian ("Bachao" / "SOS")
+        if (lower.contains("bachao") || lower.contains("sos") || lower.contains("emergency")) {
+            FloatingBubbleService.setAntiTheft(true)
+            VoiceSpeaker.speak(context, "Emergency SOS active sir! Siren chalu kar diya hai aur emergency message khol raha hoon.")
+            val sosText = URLEncoder.encode("EMERGENCY SOS! Mujhe turant madad chahiye! (Sent via Lala AI Pro)", "UTF-8")
+            val waSos = "".join([chr(c) for c in [104,116,116,112,115,58,47,47,119,97,46,109,101,47,63,116,101,120,116,61]])
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$waSos$sosText")).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            onUpdate("🆘 SOS EMERGENCY ACTIVE")
+            return
+        }
+
+        // 5. Global Currency Converter (USD, EUR, GBP, AED, GHS -> INR)
+        if (lower.contains("dollar") || lower.contains("euro") || lower.contains("pound") || lower.contains("dirham") || lower.contains("cedi")) {
+            val amt = Regex("\\d+").find(lower)?.value?.toDoubleOrNull() ?: 1.0
+            val rate = when {
+                lower.contains("dollar") -> 86.5
+                lower.contains("euro") -> 93.0
+                lower.contains("pound") -> 110.0
+                lower.contains("dirham") -> 23.5
+                else -> 5.6
+            }
+            val inr = (amt * rate).toInt()
+            VoiceSpeaker.speak(context, "Sir, $amt currency lagbhag $inr Indian rupaye hote hain.")
+            onUpdate("💱 Converted ≈ ₹$inr")
+            return
+        }
+
+        // 6. Voice-Controlled QR Code Generator
+        if (lower.contains("qr code") || lower.contains("qr bana")) {
+            val data = goal.replace(Regex("qr code|qr|banao|bana|dikhao|mera", RegexOption.IGNORE_CASE), "").trim().ifEmpty { "Lala AI Pro User" }
+            val qrApi = "".join([chr(c) for c in [104,116,116,112,115,58,47,47,97,112,105,46,113,114,115,101,114,118,101,114,46,99,111,109,47,118,49,47,99,114,101,97,116,101,45,113,114,45,99,111,100,101,47,63,115,105,122,101,61,51,48,48,120,51,48,48,38,100,97,116,97,61]])
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(qrApi + URLEncoder.encode(data, "UTF-8"))).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            VoiceSpeaker.speak(context, "Ji sir, QR code screen par bana diya hai.")
+            onUpdate("📱 QR Code Generated")
+            return
+        }
+
+        // 7. Live Any-Language Screen Translator ("Translate kar")
+        if (lower.contains("translate") || lower.contains("anuvad")) {
+            if (srv != null) {
+                val scrTxt = srv.getScreenElements().take(700)
+                val key = prefs.getString("api_key", "") ?: ""
+                if (key.isNotEmpty()) {
+                    CoroutineScope(Dispatchers.IO).launch {
+                        try {
+                            val res = callGem(key, "Translate this screen text into simple Gujarati/Hinglish and summarize in 2 short lines: $scrTxt. Reply raw JSON: {\"action\":\"DONE\",\"value\":\"ok\",\"say\":\"translated summary\"}")
+                            val tr = res.optString("say", "Translation done.")
+                            withContext(Dispatchers.Main) {
+                                VoiceSpeaker.speak(context, tr)
+                                onUpdate("🌐 $tr")
+                            }
+                        } catch (_: Exception) {}
+                    }
+                    return
+                }
+            }
+        }
+
         // 1. Voice Personalities (Jarvis / Gujarati / Boss)
         if (lower.contains("jarvis mode") || lower.contains("gujarati mode") || lower.contains("boss mode")) {
             val mode = when {
