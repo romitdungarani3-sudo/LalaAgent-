@@ -78,5 +78,6 @@
             </intent-filter>
         </service>
         <service android:name=".AirGestureService" android:foregroundServiceType="camera" android:exported="false"/>
+        <activity android:name=".VoiceBridgeActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:exported="false"/>
     </application>
 </manifest>

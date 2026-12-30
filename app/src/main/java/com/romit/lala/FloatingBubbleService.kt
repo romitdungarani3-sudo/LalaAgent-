@@ -18,6 +18,7 @@ import kotlin.math.sqrt
 class FloatingBubbleService : Service(), SensorEventListener {
     companion object {
         var instance: FloatingBubbleService? = null
+        fun updateCard(txt: String) { Handler(Looper.getMainLooper()).post { instance?.showSideCard(txt.isNotEmpty(), txt) } }
         fun moveCursorTo(x: Float, y: Float) { Handler(Looper.getMainLooper()).post { instance?.animateCursor(x, y) } }
         fun refreshAppearance() { Handler(Looper.getMainLooper()).post { instance?.applyCustomAppearance() } }
         fun toggleWakeWord(enable: Boolean) { Handler(Looper.getMainLooper()).post { instance?.setWakeWordState(enable) } }
@@ -76,7 +77,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
                     MotionEvent.ACTION_UP -> {
                         if (Math.abs(e.rawX - tx) < 15 && Math.abs(e.rawY - ty) < 15) {
                             if (System.currentTimeMillis() - dt > 650) { undockFromEdge(); startActivity(Intent(this@FloatingBubbleService, MainActivity::class.java).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }) }
-                            else activateBubbleForCommand(true)
+                            else startActivity(Intent(this@FloatingBubbleService, VoiceBridgeActivity::class.java).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
                         } else scheduleAutoDock(); return true
                     }
                 }; return false
@@ -137,7 +138,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
                 override fun onError(e: Int) { if (isActiveCommandMode) { isActiveCommandMode = false; showSideCard(false) }; if (isWakeWordEnabled()) mainHandler.postDelayed({ restartRecognizer() }, 600) }
                 override fun onResults(r: Bundle?) {
                     val s = r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
-                    if (!isActiveCommandMode) { if (hasWake(s)) { val ex = stripWake(s); if (ex.isNotEmpty()) { undockFromEdge(); showSideCard(true, ex); runCmd(ex) } else activateBubbleForCommand(true) } else if (isWakeWordEnabled()) mainHandler.postDelayed({ restartRecognizer() }, 300) }
+                    if (!isActiveCommandMode) { if (hasWake(s)) { val ex = stripWake(s); if (ex.isNotEmpty()) { undockFromEdge(); showSideCard(true, ex); runCmd(ex) } else startActivity(Intent(this@FloatingBubbleService, VoiceBridgeActivity::class.java).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }) } else if (isWakeWordEnabled()) mainHandler.postDelayed({ restartRecognizer() }, 300) }
                     else { isActiveCommandMode = false; val c = stripWake(s); if (c.isNotEmpty()) { showSideCard(true, c); runCmd(c) } else { showSideCard(false); startPassiveWakeWordLoop() } }
                 }
                 override fun onPartialResults(b: Bundle?) { val p = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""; if (isActiveCommandMode && p.isNotEmpty()) card.text = "🎙️ $p" }
