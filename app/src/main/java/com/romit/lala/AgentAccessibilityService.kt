@@ -83,6 +83,7 @@ class AgentAccessibilityService : AccessibilityService() {
         dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(p, 0, 80)).build(), null, null)
     }
 
+    fun doubleTapCenter() = doubleTapXY(screenW() * 0.5f, screenH() * 0.5f)
     fun doubleTapXY(x: Float, y: Float) {
         tapXY(x, y)
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ tapXY(x, y) }, 120)

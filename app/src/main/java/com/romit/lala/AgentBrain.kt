@@ -260,7 +260,7 @@ object AgentBrain {
         if (lower.contains("memory backup") || lower.contains("brain backup")) {
             try {
                 val data = "MEMORY=" + (prefs.getString("user_memory", "") ?: "") + "\nEXPENSE=" + prefs.getInt("total_expense", 0) + "\nTARGET=" + (prefs.getString("user_target", "") ?: "")
-                val f = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Lala_Brain_Backup.txt")
+                val f = java.io.File(context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS), "Lala_Brain_Backup.txt")
                 f.writeText(data)
                 VoiceSpeaker.speak(context, "Ji sir, aapki saari memory aur hisab backup file mein save kar liya hai.")
                 onUpdate("💾 Backup Saved: ${f.name}")
@@ -269,7 +269,7 @@ object AgentBrain {
         }
         if (lower.contains("memory restore") || lower.contains("brain restore")) {
             try {
-                val f = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Lala_Brain_Backup.txt")
+                val f = java.io.File(context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS), "Lala_Brain_Backup.txt")
                 if (f.exists()) {
                     val lines = f.readLines()
                     val mem = lines.firstOrNull { it.startsWith("MEMORY=") }?.removePrefix("MEMORY=") ?: ""
@@ -417,7 +417,7 @@ object AgentBrain {
                 page.canvas.drawText("LALA AI PRO - VOICE DOCUMENT", 40f, 50f, paint)
                 page.canvas.drawText(docText.take(80), 40f, 100f, paint)
                 pdf.finishPage(page)
-                val f = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Lala_Doc.pdf")
+                val f = java.io.File(context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS), "Lala_Doc.pdf")
                 java.io.FileOutputStream(f).use { pdf.writeTo(it) }
                 pdf.close()
                 VoiceSpeaker.speak(context, "Ji sir, aapke bolne par PDF document bana diya hai.")
@@ -482,7 +482,7 @@ object AgentBrain {
                     if (yPos > 800f) break
                 }
                 pdf.finishPage(page)
-                val pdfFile = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Lala_Report.pdf")
+                val pdfFile = java.io.File(context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS), "Lala_Report.pdf")
                 java.io.FileOutputStream(pdfFile).use { pdf.writeTo(it) }
                 pdf.close()
                 VoiceSpeaker.speak(context, "Ji sir, Hisab ki PDF file bana di hai.")
@@ -804,10 +804,12 @@ object AgentBrain {
         // Direct WhatsApp Message by Contact Name ("WhatsApp par Adarsh ko hello bhej")
         if (lower.contains("whatsapp") && (lower.contains("bhej") || lower.contains("send") || lower.contains("msg") || lower.contains("message"))) {
             val cleaned = goal.replace(Regex("whatsapp|par|pe|ko|message|msg|bhejo|bhej|send|karo|kar", RegexOption.IGNORE_CASE), " ").trim().replace(Regex("\\s+"), " ")
-            val parts = cleaned.split(" ", limit = 2)
-            if (parts.size == 2) {
-                val contact = parts[0]; val msg = parts[1]
-                val num = findContactNumber(context, contact)
+            val words = cleaned.split(" ")
+            if (words.size >= 2) {
+                var contact = words[0]; var msg = words.drop(1).joinToString(" ")
+                var num = if (words.size >= 3) findContactNumber(context, "${words[0]} ${words[1]}") else ""
+                if (num.isNotEmpty()) { contact = "${words[0]} ${words[1]}"; msg = words.drop(2).joinToString(" ") }
+                else { num = findContactNumber(context, contact) }
                 if (num.isNotEmpty()) {
                     val cleanNum = num.replace(Regex("[^0-9]"), "")
                     val finalNum = if (cleanNum.length == 10) "91$cleanNum" else cleanNum
@@ -1050,12 +1052,18 @@ object AgentBrain {
         val c = (URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + k).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"; setRequestProperty("Content-Type", "application/json"); connectTimeout = 5000; readTimeout = 5000; doOutput = true
         }
-        val cfg = JSONObject().put("temperature", 0.1).put("maxOutputTokens", 120).put("thinkingConfig", JSONObject().put("thinkingBudget", 0))
-        val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", pr))))).put("generationConfig", cfg)
-        c.outputStream.use { it.write(b.toString().toByteArray()) }
-        val code = c.responseCode
-        val res = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
-        if (code !in 200..299) throw Exception("HTTP $code: $res")
-        val cands = JSONObject(res).optJSONArray("candidates"); if (cands == null || cands.length() == 0) throw Exception("Blocked by AI safety filter"); return extJson(cands.getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text"))
+        try {
+            val cfg = JSONObject().put("temperature", 0.1).put("maxOutputTokens", 140).put("thinkingConfig", JSONObject().put("thinkingBudget", 0))
+            val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", pr.take(1500)))))).put("generationConfig", cfg)
+            c.outputStream.use { it.write(b.toString().toByteArray()) }
+            val code = c.responseCode
+            val res = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
+            if (code !in 200..299) throw Exception("HTTP $code: $res")
+            val cands = JSONObject(res).optJSONArray("candidates")
+            if (cands == null || cands.length() == 0) throw Exception("Blocked by AI safety")
+            return extJson(cands.getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text"))
+        } finally {
+            c.disconnect()
+        }
     }
 }
