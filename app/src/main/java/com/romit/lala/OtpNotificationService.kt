@@ -7,6 +7,7 @@ import java.util.regex.Pattern
 class OtpNotificationService : NotificationListenerService() {
     companion object {
         var lastOtp: String? = null
+        var otpTime: Long = 0L
         var lastNotification: String = "Abhi koi naya notification nahi hai sir."
     }
 
@@ -20,7 +21,7 @@ class OtpNotificationService : NotificationListenerService() {
         }
         if (combined.contains("otp", true) || combined.contains("code", true) || combined.contains("aadhaar", true)) {
             val m = Pattern.compile("\\b(\\d{4,6})\\b").matcher(combined)
-            if (m.find()) lastOtp = m.group(1)
+            if (m.find()) { lastOtp = m.group(1); otpTime = System.currentTimeMillis() }
         }
     }
 

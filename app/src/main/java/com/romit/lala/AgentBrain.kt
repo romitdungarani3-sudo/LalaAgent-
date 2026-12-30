@@ -129,8 +129,8 @@ object AgentBrain {
                 return
             }
         }
-        if (lower.startsWith("shortcut bana") && goal.contains("=")) {
-            val rawAlias = goal.replace(Regex("shortcut bana", RegexOption.IGNORE_CASE), "").trim()
+        if (lower.startsWith("shortcut bana") && (goal.contains("=") || lower.contains("matlab"))) {
+            val rawAlias = goal.replace(Regex("shortcut bana", RegexOption.IGNORE_CASE), "").replace(Regex("\\s+matlab\\s+", RegexOption.IGNORE_CASE), "=").trim()
             prefs.edit().putString("custom_aliases", "$customShortcuts;$rawAlias").apply()
             VoiceSpeaker.speak(context, "Ji sir, naya shortcut save kar liya hai.")
             onUpdate("⚡ Shortcut Saved: $rawAlias")
@@ -1082,7 +1082,7 @@ object AgentBrain {
                 return
             } catch (_: Exception) {}
         }
-        if (lower.contains("call")) {
+        if (Regex("\\bcall\\b").containsMatchIn(lower)) {
             val target = goal.replace(Regex("call|karo|kar|ko|lagao", RegexOption.IGNORE_CASE), "").trim()
             if (target.isNotEmpty() && makeDirectCall(context, target)) {
                 VoiceSpeaker.speak(context, "Ji sir, $target ko call laga raha hoon.")

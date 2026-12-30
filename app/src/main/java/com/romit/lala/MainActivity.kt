@@ -93,6 +93,7 @@ class MainActivity : AppCompatActivity() {
 
 
         findViewById<TextView>(R.id.btnHelpList).setOnClickListener {
+            tvLog.scrollTo(0, 0)
             tvLog.text = "=== ALL 180+ LALA AI PRO COMMANDS ===\n" +
                 "1. AI & VISION: Screen dekh ke bata | Multi agent [topic] | Research kar [topic] | Code likh [topic] | Podcast suna | Debate kar [topic] | Expert ban ja [role]\n" +
                 "2. MODES & VOICE: Baat kar Lala | Bye Lala | Jarvis mode | Gujarati mode | Boss mode | Grok mode | Dhire bol | Awaz patli/bhari kar | Fast/Slow bol\n" +
