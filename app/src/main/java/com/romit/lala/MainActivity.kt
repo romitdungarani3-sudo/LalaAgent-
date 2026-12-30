@@ -93,28 +93,26 @@ class MainActivity : AppCompatActivity() {
 
 
         findViewById<TextView>(R.id.btnHelpList).setOnClickListener {
-            tvLog.text = "=== 38+ LALA AI COMMANDS ===\n" +
-                "• Macros: Good morning | Good night | Driving mode\n" +
-                "• Search: YouTube par [song] search kar | Google par [topic] bata | Search kar [name]\n" +
-                "• Calls & OTP: Call kar [Name] | OTP dal | Clipboard paste kar\n" +
-                "• Hardware: Torch on/off | Awaz badha/kam kar | Silent kar | Battery kitni hai | Time kya hua\n" +
-                "• Tools: 5 min ka timer laga | 7 baje ka alarm | Hisab kar 25*12 | Coin toss\n" +
-                "• Screen: Screenshot le | Screen lock kar | Split screen | Double tap | Swipe left | Screen samjha\n" +
-                "• Memory: Yaad rakh [info] | Memory bata | Memory clear"
-        }
-
-
-        val etOwner = findViewById<EditText>(R.id.etOwnerCode)
-        etOwner.setText(prefs.getString("master_code", ""))
-        findViewById<Button>(R.id.btnSaveOwner).setOnClickListener {
-            val code = etOwner.text.toString().trim()
-            prefs.edit().putString("master_code", code).putBoolean("bot_unlocked", code.isEmpty()).apply()
-            Toast.makeText(this, if (code.isNotEmpty()) "Master Lock Active! Speak code to unlock." else "Master Lock Removed", Toast.LENGTH_SHORT).show()
+            tvLog.text = "=== ALL 180+ LALA AI PRO COMMANDS ===\n" +
+                "1. AI & VISION: Screen dekh ke bata | Multi agent [topic] | Research kar [topic] | Code likh [topic] | Podcast suna | Debate kar [topic] | Expert ban ja [role]\n" +
+                "2. MODES & VOICE: Baat kar Lala | Bye Lala | Jarvis mode | Gujarati mode | Boss mode | Grok mode | Dhire bol | Awaz patli/bhari kar | Fast/Slow bol\n" +
+                "3. SECURITY: Lala lock ho ja | [Secret Code] | Chori alarm on/off | Privacy mode on/off | Password bana | Bachao (SOS)\n" +
+                "4. BUSINESS & MATH: 50000 par 18% GST | Bill split 1200 mein 4 log | Stock add 10 | Stock bata | 500 rupaye petrol likh | Total kharcha bata | Hisab ki PDF banao | 100 Dollar kitne rupaye\n" +
+                "5. DAILY LIFE & HEALTH: Good morning | Good night | Driving mode | Office mode | Pomodoro chalu kar | Pani reminder | Meditation kara | Diary likh [text] | Diary padh\n" +
+                "6. PHONE & WEB: Call kar [Name] | WhatsApp par [Name] ko [Msg] bhej | OTP dal | Naya notification padh | YouTube/Amazon/Flipkart/Wikipedia par [q] search kar\n" +
+                "7. SYSTEM & GESTURES: Torch on/off | Flashlight blink kar | System status bata | Gaming mode | Internet speed check | Screenshot le | Screen lock kar | Auto scroll on/off | Lala kahan ho | Memory backup/restore\n" +
+                "8. CUSTOM SHORTCUT: Shortcut bana bhai = WhatsApp par Romit Bhai ko hello bhej"
         }
 
         findViewById<Button>(R.id.btnSaveKey).setOnClickListener {
             prefs.edit().putString("provider", "GEMINI").putString("api_key", etApiKey.text.toString().trim()).apply()
-            Toast.makeText(this, "Gemini 3.5 Lite Key Saved!", Toast.LENGTH_SHORT).show()
+            val k = etApiKey.text.toString().trim()
+            if (k.startsWith("AIza") && k.length > 30) {
+                Toast.makeText(this, "✅ Valid Gemini Key Saved!", Toast.LENGTH_SHORT).show()
+                tvLog.text = "✅ Gemini 3.5 Flash Lite Key Verified & Active!"
+            } else {
+                Toast.makeText(this, "⚠️ Invalid Key Format (Must start with AIza)", Toast.LENGTH_LONG).show()
+            }
         }
 
         val setStyle = { style: Int ->

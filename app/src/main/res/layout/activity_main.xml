@@ -27,7 +27,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:id="@+id/btnHelpList" android:text="❓ 38 Commands"
+                android:id="@+id/btnHelpList" android:text="❓ 180+ Commands"
                 android:textColor="#0D0C0B"
                 android:background="#F59E0B"
                 android:paddingLeft="10dp"
