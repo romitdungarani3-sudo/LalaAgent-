@@ -226,7 +226,7 @@ object AgentBrain {
         if (lower.contains("quiz khelo") || lower.contains("paheli") || lower.contains("hashtag") ||
             lower.contains("itihas") || lower.contains("naya shabd") || lower.contains("calorie") ||
             lower.contains("kab soun") || lower.contains("lyrics") || lower.contains("wish likh")) {
-            val key = prefs.getString("api_key", "") ?: ""
+            val key = (prefs.getString("api_key", "") ?: "").trim()
             if (key.isNotEmpty()) {
                 VoiceSpeaker.speak(context, "Ji sir, abhi batata hoon.")
                 CoroutineScope(Dispatchers.IO).launch {
@@ -242,7 +242,7 @@ object AgentBrain {
 
         // 1. True Multimodal Screen-to-Gemini Vision ("Screen dekh ke bata")
         if (lower.contains("screen dekh") || lower.contains("visual scan") || lower.contains("photo dekh ke")) {
-            val key = prefs.getString("api_key", "") ?: ""
+            val key = (prefs.getString("api_key", "") ?: "").trim()
             if (key.isEmpty() || srv == null) { onUpdate("Error: Key or Screen Service missing"); return }
             VoiceSpeaker.speak(context, "Ji sir, screen ki photo lekar AI se samajh raha hoon.")
             onUpdate("👁️ Capturing Screen Vision...")
@@ -271,7 +271,7 @@ object AgentBrain {
 
         // 3. Live Market / Gold / Bitcoin Ticker
         if (lower.contains("gold rate") || lower.contains("bitcoin") || lower.contains("market rate") || lower.contains("share market")) {
-            val key = prefs.getString("api_key", "") ?: ""
+            val key = (prefs.getString("api_key", "") ?: "").trim()
             if (key.isNotEmpty()) {
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
@@ -286,7 +286,7 @@ object AgentBrain {
 
         // 4. Multi-Agent Collaboration (Researcher + Writer + Critic)
         if (lower.startsWith("multi agent") || lower.startsWith("deep project")) {
-            val key = prefs.getString("api_key", "") ?: ""
+            val key = (prefs.getString("api_key", "") ?: "").trim()
             if (key.isNotEmpty()) {
                 VoiceSpeaker.speak(context, "Ji sir, 3 AI agents milkar is par kaam kar rahe hain.")
                 onUpdate("🤖 Multi-Agent Pipeline...")
@@ -332,7 +332,7 @@ object AgentBrain {
         if (lower.contains("wallpaper bana") || lower.contains("image bana")) {
             val promptTxt = goal.replace(Regex("wallpaper bana|image bana|ek|mast|ka", RegexOption.IGNORE_CASE), "").trim().ifEmpty { "futuristic neon supercar 4k" }
             VoiceSpeaker.speak(context, "Ji sir, AI se $promptTxt ka wallpaper bana raha hoon.")
-            safeStart(context, Intent(Intent.ACTION_VIEW, Uri.parse("https://image.pollinations.ai/prompt/" + URLEncoder.encode(promptTxt, "UTF-8"))).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            safeStart(context, Intent(Intent.ACTION_VIEW, Uri.parse("https://image.pollinations.ai/prompt/" + URLEncoder.encode(promptTxt, "UTF-8"))))
             onUpdate("🎨 AI Wallpaper: $promptTxt")
             return
         }
@@ -451,7 +451,7 @@ object AgentBrain {
         if (lower.contains("agla step") || lower.contains("predict")) {
             if (srv != null) {
                 val scr = srv.getScreenElements().take(600)
-                val key = prefs.getString("api_key", "") ?: ""
+                val key = (prefs.getString("api_key", "") ?: "").trim()
                 if (key.isNotEmpty()) {
                     activeJob?.cancel()
         activeJob = CoroutineScope(Dispatchers.IO).launch {
@@ -538,7 +538,7 @@ object AgentBrain {
 
         // 5. Autonomous Planner, Debate, Podcast & Language Tutor
         if (lower.startsWith("plan bana") || lower.startsWith("debate kar") || lower.contains("podcast suna") || lower.contains("sikha")) {
-            val key = prefs.getString("api_key", "") ?: ""
+            val key = (prefs.getString("api_key", "") ?: "").trim()
             if (key.isEmpty()) { onUpdate("Error: Save Gemini Key"); return }
             VoiceSpeaker.speak(context, "Ji sir, taiyar kar raha hoon.")
             onUpdate("🚀 Generating AI Response...")
@@ -565,7 +565,7 @@ object AgentBrain {
             lower.contains("joke suna") || lower.contains("shayari") || lower.contains("diet plan") ||
             lower.contains("motivate kar") || lower.contains("rashifal") || lower.startsWith("solve kar") ||
             lower.startsWith("soch samajh ke")) {
-            val key = prefs.getString("api_key", "") ?: ""
+            val key = (prefs.getString("api_key", "") ?: "").trim()
             if (key.isEmpty()) { onUpdate("Error: Save Gemini Key"); return }
             val mem = prefs.getString("user_memory", "none") ?: "none"
             val persona = prefs.getString("voice_persona", "JARVIS") ?: "JARVIS"
@@ -759,7 +759,7 @@ object AgentBrain {
         if (lower.contains("translate") || lower.contains("anuvad")) {
             if (srv != null) {
                 val scrTxt = srv.getScreenElements().take(700)
-                val key = prefs.getString("api_key", "") ?: ""
+                val key = (prefs.getString("api_key", "") ?: "").trim()
                 if (key.isNotEmpty()) {
                     activeJob?.cancel()
         activeJob = CoroutineScope(Dispatchers.IO).launch {
@@ -884,7 +884,7 @@ object AgentBrain {
         if (lower.contains("reply likh") || lower.contains("jawab likh") || lower.contains("smart reply")) {
             if (srv != null) {
                 val chatContext = srv.getScreenElements().take(600)
-                val key = prefs.getString("api_key", "") ?: ""
+                val key = (prefs.getString("api_key", "") ?: "").trim()
                 if (key.isNotEmpty()) {
                     activeJob?.cancel()
         activeJob = CoroutineScope(Dispatchers.IO).launch {
@@ -1164,7 +1164,7 @@ object AgentBrain {
             return
         }
 
-        val key = prefs.getString("api_key", "") ?: ""
+        val key = (prefs.getString("api_key", "") ?: "").trim()
         if (key.isEmpty()) { onUpdate("Error: Save Gemini Key"); return }
 
         activeJob?.cancel()
@@ -1268,7 +1268,7 @@ object AgentBrain {
 
     private fun extJson(t: String): JSONObject {
         val a = t.indexOf("{"); val b = t.lastIndexOf("}")
-        if (a != -1 && b > a) return JSONObject(t.substring(a, b + 1).replace("\n", " "))
+        if (a != -1 && b > a) return JSONObject(t.substring(a, b + 1).replace("\n", " ").replace("\r", " "))
         throw Exception("Bad JSON")
     }
 

@@ -65,6 +65,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
     private var anim: ValueAnimator? = null
     private var sm: SensorManager? = null
     private var lastShake = 0L
+    private var lastFlip = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
     private val autoDockRunnable = Runnable { dockToEdge() }
 
@@ -359,7 +360,8 @@ class FloatingBubbleService : Service(), SensorEventListener {
     override fun onSensorChanged(e: SensorEvent?) {
         if (e?.sensor?.type == Sensor.TYPE_ACCELEROMETER && e.values.size >= 3) {
 
-            if (e.values[2] < -8.8f && !isActiveCommandMode) {
+            if (e.values[2] < -8.8f && !isActiveCommandMode && System.currentTimeMillis() - lastFlip > 5000) {
+                lastFlip = System.currentTimeMillis()
                 try {
                     val am = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
                     if (am.ringerMode != android.media.AudioManager.RINGER_MODE_SILENT) {

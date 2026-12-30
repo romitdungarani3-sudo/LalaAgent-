@@ -140,7 +140,7 @@ class AgentAccessibilityService : AccessibilityService() {
                             val scaled = android.graphics.Bitmap.createScaledBitmap(soft, 480, 960, true)
                             val baos = java.io.ByteArrayOutputStream()
                             scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 60, baos)
-                            onReady(android.util.Base64.encodeToString(baos.toByteArray(), android.util.Base64.NO_WRAP))
+                            val outStr = android.util.Base64.encodeToString(baos.toByteArray(), android.util.Base64.NO_WRAP); soft.recycle(); scaled.recycle(); onReady(outStr)
                         } else onReady(null)
                     } catch (_: Exception) { onReady(null) }
                 }
