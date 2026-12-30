@@ -294,6 +294,8 @@ object AgentBrain {
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) { withContext(Dispatchers.Main) { onUpdate("Error: " + e.message) }; break
         }
+            }
+        }
     }
 
     private fun findContactNumber(ctx: Context, target: String): String {
@@ -346,4 +348,6 @@ object AgentBrain {
 }
 }
 }
+        }
+    }
 }
