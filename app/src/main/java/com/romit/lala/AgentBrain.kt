@@ -93,6 +93,108 @@ object AgentBrain {
 
 
 
+
+        // === 10 ULTRA-SMART FEATURES (v23.0 — 204+ Features) ===
+
+        // 1. Custom Wake-Word Name Changer ("Ab se tera naam Jarvis hai")
+        if (lower.contains("tera naam") || lower.contains("naam rakh")) {
+            val newName = cleanGoal.replace(Regex("ab se|tera naam|naam rakh|hai|kar de", RegexOption.IGNORE_CASE), "").trim()
+            if (newName.length in 2..15) {
+                prefs.edit().putString("custom_bot_name", newName.lowercase()).apply()
+                VoiceSpeaker.speak(context, "Ji sir, ab se mera naam $newName hai. Aap mujhe $newName bolkar bula sakte hain.")
+                onUpdate("🤖 Bot Name: $newName")
+                return
+            }
+        }
+
+        // 2. Smart Sleep Timer for YouTube / Music ("30 minute baad gaana band kar")
+        if ((lower.contains("gaana band") || lower.contains("sleep timer") || lower.contains("music band")) && Regex("[0-9]+").containsMatchIn(lower)) {
+            val mins = (Regex("[0-9]+").find(lower)?.value?.toIntOrNull() ?: 15).coerceIn(1, 180)
+            VoiceSpeaker.speak(context, "Ji sir, $mins minute baad gaana band kar dunga.")
+            onUpdate("😴 Sleep Timer: $mins min")
+            Handler(Looper.getMainLooper()).postDelayed({
+                try {
+                    val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                    am.dispatchMediaKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE))
+                    am.dispatchMediaKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE))
+                    srv?.goHome()
+                } catch (_: Exception) {}
+            }, mins * 60000L)
+            return
+        }
+
+        // 3. Loan & EMI Calculator ("100000 par 10% se 24 mahine ki EMI bata")
+        if (lower.contains("emi")) {
+            val nums = Regex("[0-9]+(\\.[0-9]+)?").findAll(lower).map { it.value.toDouble() }.toList()
+            if (nums.size >= 3 && nums[2] > 0) {
+                val pAmt = nums[0]; val rRate = nums[1] / 12.0 / 100.0; val nMonths = nums[2]
+                val emi = if (rRate > 0) (pAmt * rRate * Math.pow(1 + rRate, nMonths)) / (Math.pow(1 + rRate, nMonths) - 1) else pAmt / nMonths
+                val emiInt = emi.toInt()
+                VoiceSpeaker.speak(context, "Sir, aapki mahine ki EMI lagbhag $emiInt rupaye aayegi.")
+                onUpdate("🏦 Monthly EMI: ₹$emiInt")
+                return
+            }
+        }
+
+        // 4. Specific Expense Item Search ("Petrol par kitna kharcha hua")
+        if (lower.contains("par kitna kharcha") || lower.contains("ka kharcha bata")) {
+            val item = cleanGoal.replace(Regex("par kitna kharcha hua|par kitna kharcha|ka kharcha bata", RegexOption.IGNORE_CASE), "").trim().lowercase()
+            val logs = (prefs.getString("expense_log", "") ?: "").split("\n")
+            var itemSum = 0
+            for (line in logs) {
+                if (line.lowercase().contains(item)) {
+                    itemSum += Regex("[0-9]+").find(line)?.value?.toIntOrNull() ?: 0
+                }
+            }
+            VoiceSpeaker.speak(context, "Sir, $item par ab tak kul $itemSum rupaye kharch hue hain.")
+            onUpdate("🔍 $item Expense: ₹$itemSum")
+            return
+        }
+
+        // 5. Habit & Target Streak Counter ("Streak badha" / "Meri streak bata")
+        if (lower.contains("streak")) {
+            var st = prefs.getInt("habit_streak", 0)
+            if (lower.contains("badha") || lower.contains("complete") || lower.contains("done")) st++
+            prefs.edit().putInt("habit_streak", st).apply()
+            VoiceSpeaker.speak(context, "Shabash sir! Aapki lagatar target streak $st din ki ho gayi hai.")
+            onUpdate("🔥 Target Streak: $st Days")
+            return
+        }
+
+        // 6. Clipboard History & Meeting Notes & Trusted Whitelist & Emergency Battery SMS
+        if (lower.contains("clipboard save") || lower.contains("copy history")) {
+            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            val cur = cm.primaryClip?.getItemAt(0)?.text?.toString() ?: ""
+            if (cur.isNotEmpty()) {
+                val h = (prefs.getString("clip_history", "") ?: "") + "\n• " + cur.take(100)
+                prefs.edit().putString("clip_history", h).apply()
+                VoiceSpeaker.speak(context, "Clipboard history mein save kar liya sir.")
+                onUpdate("📋 Clip Saved")
+            }
+            return
+        }
+        if (lower.contains("pichhla copy") || lower.contains("clipboard history")) {
+            val h = prefs.getString("clip_history", "Clipboard history khali hai sir.") ?: ""
+            VoiceSpeaker.speak(context, h.takeLast(200)); onUpdate("📋 $h"); return
+        }
+        if (lower.startsWith("meeting notes") || lower.startsWith("meeting likh")) {
+            val m = cleanGoal.replace(Regex("meeting notes bana|meeting notes|meeting likh", RegexOption.IGNORE_CASE), "").trim()
+            prefs.edit().putString("meeting_notes", (prefs.getString("meeting_notes", "") ?: "") + "\n📌 $m").apply()
+            VoiceSpeaker.speak(context, "Meeting action point save kar liya hai sir."); onUpdate("📌 Meeting Note Saved"); return
+        }
+        if (lower.contains("trusted list")) {
+            val who = cleanGoal.replace(Regex("trusted list mein|trusted list|jod|add", RegexOption.IGNORE_CASE), "").trim()
+            prefs.edit().putString("trusted_contacts", (prefs.getString("trusted_contacts", "") ?: "") + ",$who").apply()
+            VoiceSpeaker.speak(context, "$who ko trusted list mein jod diya hai sir."); onUpdate("⭐ Trusted: $who"); return
+        }
+        if (lower.contains("emergency battery") || lower.contains("emergency location")) {
+            val pct = (context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            val tm = SimpleDateFormat("hh:mm a", Locale.ENGLISH).format(Date())
+            val msg = URLEncoder.encode("EMERGENCY ALERT! Time: $tm | Phone Battery: $pct%. Please call me immediately!", "UTF-8")
+            safeStart(context, Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/?text=$msg")))
+            onUpdate("🆘 Battery SOS Ready ($pct%)"); return
+        }
+
         // === 8 NEW WORLD-CLASS FEATURES (v22.0) ===
 
         // 1. Emergency Fake Call ("Fake call laga")
