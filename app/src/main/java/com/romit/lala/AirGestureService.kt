@@ -91,6 +91,7 @@ class AirGestureService : Service(), LifecycleOwner {
             val bmp = proxy.toBitmap()
             val matrix = Matrix().apply { postRotate(proxy.imageInfo.rotationDegrees.toFloat()); postScale(-1f, 1f) }
             val rotated = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, matrix, true)
+            if (rotated != bmp) bmp.recycle()
             val mpImg = BitmapImageBuilder(rotated).build()
             val res = recognizer?.recognize(mpImg) ?: return
 
