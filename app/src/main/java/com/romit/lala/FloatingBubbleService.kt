@@ -124,8 +124,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
         }
     }
     override fun onAccuracyChanged(s: Sensor?, a: Int) {}
-    private fun showSideCard(on: Boolean, txt: String = "") { if (on) {
-            flContainer.animate().scaleX(1.15f).scaleY(1.15f).rotation(6f).setDuration(260).withEndAction { flContainer.animate().rotation(-6f).setDuration(260).start() }.start() ev.visibility = View.VISIBLE; if (anim?.isStarted == false) anim?.start(); if (txt.isNotEmpty()) { card.text = txt; card.visibility = View.VISIBLE } } else { flContainer.animate().scaleX(1.0f).scaleY(1.0f).rotation(0f).setDuration(200).start(); ev.visibility = View.GONE; anim?.cancel(); card.visibility = View.GONE; scheduleAutoDock() } }
+    private fun showSideCard(on: Boolean, txt: String = "") { if (on) { flContainer.animate().scaleX(1.15f).scaleY(1.15f).rotation(6f).setDuration(260).withEndAction { flContainer.animate().rotation(-6f).setDuration(260).start() }.start(); ev.visibility = View.VISIBLE; if (anim?.isStarted == false) anim?.start(); if (txt.isNotEmpty()) { card.text = txt; card.visibility = View.VISIBLE } } else { flContainer.animate().scaleX(1.0f).scaleY(1.0f).rotation(0f).setDuration(200).start(); ev.visibility = View.GONE; anim?.cancel(); card.visibility = View.GONE; scheduleAutoDock() } }
     private fun getBotName(): String = (getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).getString("custom_bot_name", "lala") ?: "lala").lowercase()
     private fun hasWake(t: String): Boolean = t.lowercase().let { it.contains("lala") || it.contains("la la") || it.contains(getBotName()) }
     private fun stripWake(t: String): String = t.replace(Regex("hey\\s*lala|lala|la\\s*la|" + Regex.escape(getBotName()), RegexOption.IGNORE_CASE), "").trim()

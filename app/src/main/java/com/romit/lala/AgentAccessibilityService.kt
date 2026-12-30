@@ -48,8 +48,7 @@ class AgentAccessibilityService : AccessibilityService() {
                     else -> "[TXT]"
                 }
                 if (label.isNotEmpty() || node.isEditable) {
-                    sb.append("$tag ${label.take(40)} @($cx,$cy)
-")
+                    sb.append("$tag ${label.take(40)} @($cx,$cy)\n")
                 }
             }
             for (i in 0 until node.childCount) traverse(node.getChild(i))

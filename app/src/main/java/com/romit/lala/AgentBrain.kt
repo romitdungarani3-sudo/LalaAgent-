@@ -118,11 +118,11 @@ object AgentBrain {
 
         // === v38.0: HUMAN BEST-FRIEND VOICE & PERSONA ===
         if (lower.contains("boy voice") || lower.contains("bhai voice") || lower.contains("male voice")) {
-            prefs.edit().putBoolean("friend_male_voice", true).apply(); VoiceSpeaker.applyHumanVoice(context)
+            prefs.edit().putBoolean("friend_male_voice", true).apply(); VoiceSpeaker.applySavedVoice(context)
             VoiceSpeaker.speak(context, "Ha bhai, have hu tara jigri dost jeva awaj ma vaat karish!"); onUpdate("🧑 Friend Voice (Male)"); return
         }
         if (lower.contains("girl voice") || lower.contains("female voice") || lower.contains("lady voice")) {
-            prefs.edit().putBoolean("friend_male_voice", false).apply(); VoiceSpeaker.applyHumanVoice(context)
+            prefs.edit().putBoolean("friend_male_voice", false).apply(); VoiceSpeaker.applySavedVoice(context)
             VoiceSpeaker.speak(context, "Hey dost, have hu aa sweet human awaj ma vaat karish!"); onUpdate("👩 Friend Voice (Female)"); return
         }
 
