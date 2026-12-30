@@ -934,7 +934,7 @@ object AgentBrain {
         if (lower.startsWith("yaad rakh") || lower.startsWith("remember") || lower.startsWith("note likh")) {
             val fact = goal.replace(Regex("yaad rakh|remember|note likh|ke", RegexOption.IGNORE_CASE), "").trim()
             val old = prefs.getString("user_memory", "") ?: ""
-            prefs.edit().putString("user_memory", "$old | $fact").apply()
+            if (!old.contains(fact, true)) prefs.edit().putString("user_memory", "$old | $fact").apply()
             VoiceSpeaker.speak(context, "Ji sir, yaad rakh liya.")
             onUpdate("Saved: $fact")
             return
@@ -1187,7 +1187,7 @@ object AgentBrain {
                     val act = res.getString("action")
                     val valStr = res.optString("value", "")
                     val say = res.optString("say", "Ji sir")
-                    val cleanScr = scr.replace(Regex("\\b\\d{1,2}:\\d{2}\\b"), ""); if (step > 1 && cleanScr == prevScreen) stuckCount++ else stuckCount = 0; if (stuckCount >= 3) { withContext(Dispatchers.Main) { onUpdate("Stopped: Screen stuck") }; break }; prevScreen = cleanScr; lastAction = "$act($valStr)"
+                    val cleanScr = scr.replace(Regex("\\b\\d{1,2}:\\d{2}\\b"), ""); if (step > 1 && (cleanScr == prevScreen || "$act($valStr)" == lastAction)) stuckCount++ else stuckCount = 0; if (stuckCount >= 3) { withContext(Dispatchers.Main) { onUpdate("Stopped: Screen stuck") }; break }; prevScreen = cleanScr; lastAction = "$act($valStr)"
                     withContext(Dispatchers.Main) { VoiceSpeaker.speak(context, say); onUpdate("[$step] $say") }
                     when (act) {
                         "OPEN_APP" -> openApp(context, valStr)
@@ -1303,7 +1303,7 @@ object AgentBrain {
             c.outputStream.use { it.write(b.toString().toByteArray()) }
             val code = c.responseCode
             val res = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
-            if (code == 429) throw Exception("API Limit Full - 1 min rukiye"); if (code !in 200..299) throw Exception("HTTP $code")
+            if (code == 429) throw Exception("API Limit Full - 1 min rukiye"); if (code == 503) throw Exception("AI Server Busy - Phir se boliye"); if (code !in 200..299) throw Exception("HTTP $code")
             val cands = JSONObject(res).optJSONArray("candidates")
             if (cands == null || cands.length() == 0) throw Exception("Blocked by AI safety")
             return extJson(cands.getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text"))

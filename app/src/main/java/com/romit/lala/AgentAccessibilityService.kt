@@ -13,6 +13,7 @@ class AgentAccessibilityService : AccessibilityService() {
 
     companion object {
         var instance: AgentAccessibilityService? = null
+        private var lastShotTime = 0L
     }
 
     override fun onServiceConnected() { super.onServiceConnected(); instance = this }
@@ -130,7 +131,8 @@ class AgentAccessibilityService : AccessibilityService() {
     fun toggleSplitScreen() = performGlobalAction(GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)
 
     fun captureScreenBase64(onReady: (String?) -> Unit) {
-        if (Build.VERSION.SDK_INT >= 30) {
+        if (Build.VERSION.SDK_INT >= 30 && System.currentTimeMillis() - lastShotTime > 1200) {
+            lastShotTime = System.currentTimeMillis()
             takeScreenshot(android.view.Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
                 override fun onSuccess(res: ScreenshotResult) {
                     try {
