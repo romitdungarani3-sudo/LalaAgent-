@@ -357,7 +357,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
     }
 
     override fun onSensorChanged(e: SensorEvent?) {
-        if (e?.sensor?.type == Sensor.TYPE_ACCELEROMETER) {
+        if (e?.sensor?.type == Sensor.TYPE_ACCELEROMETER && e.values.size >= 3) {
             val g = sqrt(((e.values[0]/9.81f)*(e.values[0]/9.81f) + (e.values[1]/9.81f)*(e.values[1]/9.81f) + (e.values[2]/9.81f)*(e.values[2]/9.81f)).toDouble()).toFloat()
 
             if (antiTheftArmed && g > 1.45f) {

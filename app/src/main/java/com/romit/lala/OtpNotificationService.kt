@@ -23,4 +23,10 @@ class OtpNotificationService : NotificationListenerService() {
             if (m.find()) lastOtp = m.group(1)
         }
     }
+
+    override fun onListenerDisconnected() {
+        if (android.os.Build.VERSION.SDK_INT >= 24) {
+            try { requestRebind(android.content.ComponentName(this, OtpNotificationService::class.java)) } catch (_: Exception) {}
+        }
+    }
 }

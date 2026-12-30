@@ -34,4 +34,6 @@ object VoiceSpeaker {
         if (tts == null) { pending = txt; init(ctx); return }
         if (ready) val safeTxt = txt.take(3500); tts?.speak(safeTxt, TextToSpeech.QUEUE_FLUSH, null, "tts") else pending = txt
     }
+
+    fun shutdown() { try { tts?.stop(); tts?.shutdown(); tts = null; ready = false } catch (_: Exception) {} }
 }
