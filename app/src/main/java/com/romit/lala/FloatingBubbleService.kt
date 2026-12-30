@@ -453,6 +453,14 @@ class FloatingBubbleService : Service(), SensorEventListener {
         }
     }
 
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        bubbleParams.x = 12
+        bubbleParams.y = 0
+        try { wm.updateViewLayout(bv, bubbleParams) } catch (_: Exception) {}
+    }
+
     override fun onDestroy() {
         super.onDestroy(); instance = null; mainHandler.removeCallbacksAndMessages(null)
         try { unregisterReceiver(powerReceiver) } catch (_: Exception) {}
