@@ -110,7 +110,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
             1 -> { flContainer.setBackgroundResource(R.drawable.bg_bubble_1); btn.text = "🤖" }
             2 -> { flContainer.setBackgroundResource(R.drawable.bg_bubble_2); btn.text = "🎧" }
             3 -> { flContainer.setBackgroundResource(R.drawable.bg_bubble_3); btn.text = "🔮" }
-            5 -> { flContainer.setBackgroundResource(R.drawable.bg_bubble_4); prefs.getString("bubble_photo", null)?.let { p -> if (File(p).exists()) BitmapFactory.decodeFile(p, BitmapFactory.Options().apply { inSampleSize = 4 })?.let { ivPhoto.setImageBitmap(it); ivPhoto.visibility = View.VISIBLE; btn.visibility = View.GONE } } }
+            5 -> { flContainer.setBackgroundResource(R.drawable.bg_bubble_4); prefs.getString("bubble_photo", null)?.let { p -> if (File(p).exists()) BitmapFactory.decodeFile(p, BitmapFactory.Options().apply { inSampleSize = 8 })?.let { ivPhoto.setImageBitmap(it); ivPhoto.visibility = View.VISIBLE; btn.visibility = View.GONE } } }
             else -> { flContainer.setBackgroundResource(R.drawable.bg_bubble_4); btn.text = "🥟" }
         }
     }
