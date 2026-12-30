@@ -232,7 +232,7 @@ object AgentBrain {
         val cmNet = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         if (cmNet.activeNetwork == null) { VoiceSpeaker.speak(context, "Internet band hai sir, offline tools chalu hain."); onUpdate("📴 Offline"); return }
         val key = (prefs.getString("api_key", "") ?: "").trim()
-        if (key.isEmpty()) { onUpdate("Error: Save Gemini Key"); return }
+        if (!key.startsWith("AIza") && !key.startsWith("gsk_")) { VoiceSpeaker.speak(context, "Sir, sahi AIza ya Groq gsk key save karein."); onUpdate("Error: Save AIza or Groq gsk_ Key"); return }
 
         if (lower.startsWith("research agent") || lower.startsWith("coder agent") || lower.startsWith("business agent") || lower.startsWith("teacher agent") || lower.startsWith("doctor agent") || lower.startsWith("writer agent")) {
             CoroutineScope(Dispatchers.IO).launch {
@@ -309,6 +309,20 @@ object AgentBrain {
         throw Exception("Bad JSON")
     }
     private fun callGem(k: String, pr: String): JSONObject {
+        if (k.startsWith("gsk_")) {
+            val u = "https://api.groq.com/openai/v1/chat/completions"
+            val c = (URL(u).openConnection() as HttpURLConnection).apply { requestMethod = "POST"; setRequestProperty("Content-Type", "application/json"); setRequestProperty("Authorization", "Bearer $k"); connectTimeout = 8000; readTimeout = 8000; doOutput = true }
+            try {
+                val msg = JSONObject().put("role", "user").put("content", pr.take(1800))
+                val b = JSONObject().put("model", "llama-3.3-70b-versatile").put("messages", JSONArray().put(msg)).put("temperature", 0.1).put("max_tokens", 160)
+                c.outputStream.use { it.write(b.toString().toByteArray()) }
+                val code = c.responseCode
+                val res = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
+                if (code !in 200..299) throw Exception("Groq HTTP $code")
+                val txt = JSONObject(res).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
+                return extJson(txt)
+            } finally { c.disconnect() }
+        }
         val u = Uri.Builder().scheme("https").authority("generativelanguage.googleapis.com").appendEncodedPath("v1beta/models/gemini-2.5-flash:generateContent").appendQueryParameter("key", k).build().toString()
         val c = (URL(u).openConnection() as HttpURLConnection).apply { requestMethod = "POST"; setRequestProperty("Content-Type", "application/json"); connectTimeout = 8000; readTimeout = 8000; doOutput = true }
         try {
@@ -322,8 +336,6 @@ object AgentBrain {
             if (cands == null || cands.length() == 0) throw Exception("Safety block")
             val txt = cands.getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
             return extJson(txt)
-        } finally {
-            c.disconnect()
-        }
+        } finally { c.disconnect() }
     }
 }
