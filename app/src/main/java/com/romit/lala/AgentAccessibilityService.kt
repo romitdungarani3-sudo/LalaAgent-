@@ -127,4 +127,26 @@ class AgentAccessibilityService : AccessibilityService() {
     fun takeScreenshot() { if (Build.VERSION.SDK_INT >= 28) performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT) }
     fun lockScreen() { if (Build.VERSION.SDK_INT >= 28) performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) }
     fun toggleSplitScreen() = performGlobalAction(GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)
+
+    fun captureScreenBase64(onReady: (String?) -> Unit) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            takeScreenshot(android.view.Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
+                override fun onSuccess(res: ScreenshotResult) {
+                    try {
+                        val bmp = android.graphics.Bitmap.wrapHardwareBuffer(res.hardwareBuffer, res.colorSpace)
+                        val soft = bmp?.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                        res.hardwareBuffer.close()
+                        if (soft != null) {
+                            val scaled = android.graphics.Bitmap.createScaledBitmap(soft, 480, 960, true)
+                            val baos = java.io.ByteArrayOutputStream()
+                            scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 60, baos)
+                            onReady(android.util.Base64.encodeToString(baos.toByteArray(), android.util.Base64.NO_WRAP))
+                        } else onReady(null)
+                    } catch (_: Exception) { onReady(null) }
+                }
+                override fun onFailure(errorCode: Int) { onReady(null) }
+            })
+        } else onReady(null)
+    }
+
 }

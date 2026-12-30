@@ -85,6 +85,76 @@ object AgentBrain {
 
 
 
+
+        // 1. True Multimodal Screen-to-Gemini Vision ("Screen dekh ke bata")
+        if (lower.contains("screen dekh") || lower.contains("visual scan") || lower.contains("photo dekh ke")) {
+            val key = prefs.getString("api_key", "") ?: ""
+            if (key.isEmpty() || srv == null) { onUpdate("Error: Key or Screen Service missing"); return }
+            VoiceSpeaker.speak(context, "Ji sir, screen ki photo lekar AI se samajh raha hoon.")
+            onUpdate("👁️ Capturing Screen Vision...")
+            srv.captureScreenBase64 { b64 ->
+                if (b64 == null) { onUpdate("Vision requires Android 11+"); return@captureScreenBase64 }
+                CoroutineScope(Dispatchers.IO).launch {
+                    try {
+                        val res = callGemVision(key, "Look at this phone screenshot and answer user request in 3 short Hinglish lines: $goal", b64)
+                        withContext(Dispatchers.Main) { VoiceSpeaker.speak(context, res); onUpdate("👁️ $res") }
+                    } catch (e: Exception) { withContext(Dispatchers.Main) { onUpdate("Vision Error: ${e.message}") } }
+                }
+            }
+            return
+        }
+
+        // 2. Office Mode & Custom Multi-Step Workflow
+        if (lower.contains("office mode") || lower.contains("work mode")) {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.ringerMode = AudioManager.RINGER_MODE_VIBRATE
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, 2, 0)
+            openApp(context, "Gmail")
+            VoiceSpeaker.speak(context, "Ji sir, Office mode active! Phone vibrate par aur Gmail khol diya hai.")
+            onUpdate("💼 Office Mode Active")
+            return
+        }
+
+        // 3. Live Market / Gold / Bitcoin Ticker
+        if (lower.contains("gold rate") || lower.contains("bitcoin") || lower.contains("market rate") || lower.contains("share market")) {
+            val key = prefs.getString("api_key", "") ?: ""
+            if (key.isNotEmpty()) {
+                CoroutineScope(Dispatchers.IO).launch {
+                    try {
+                        val res = callGem(key, "Give approximate current global/India rate summary for: $goal in 2 short Hinglish lines. Reply raw JSON: {\"action\":\"DONE\",\"value\":\"ok\",\"say\":\"rate summary\"}")
+                        val txt = res.optString("say", "Market update ready.")
+                        withContext(Dispatchers.Main) { VoiceSpeaker.speak(context, txt); onUpdate("📈 $txt") }
+                    } catch (_: Exception) {}
+                }
+                return
+            }
+        }
+
+        // 4. Multi-Agent Collaboration (Researcher + Writer + Critic)
+        if (lower.startsWith("multi agent") || lower.startsWith("deep project")) {
+            val key = prefs.getString("api_key", "") ?: ""
+            if (key.isNotEmpty()) {
+                VoiceSpeaker.speak(context, "Ji sir, 3 AI agents milkar is par kaam kar rahe hain.")
+                onUpdate("🤖 Multi-Agent Pipeline...")
+                CoroutineScope(Dispatchers.IO).launch {
+                    try {
+                        val res = callGem(key, "Act as 3 AI Agents (Researcher + Writer + Critic) to deliver a refined, error-free 4-line Hinglish solution for: $goal. Reply raw JSON: {\"action\":\"DONE\",\"value\":\"ok\",\"say\":\"final output\"}")
+                        val out = res.optString("say", "Done sir.")
+                        withContext(Dispatchers.Main) { VoiceSpeaker.speak(context, out); onUpdate("🏆 $out") }
+                    } catch (_: Exception) {}
+                }
+                return
+            }
+        }
+
+        // 5. Screen Recorder Quick Trigger
+        if (lower.contains("screen record") || lower.contains("recording screen")) {
+            srv?.openNotifications()
+            VoiceSpeaker.speak(context, "Ji sir, notification panel khol diya hai, Screen Record par tap kijiye.")
+            onUpdate("🎥 Screen Record Panel")
+            return
+        }
+
         // 1. Alexa+ Whisper Mode ("Dhire bol")
         if (lower.contains("dhire bol") || lower.contains("whisper mode")) {
             val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -1046,6 +1116,23 @@ object AgentBrain {
         val a = t.indexOf("{"); val b = t.lastIndexOf("}")
         if (a != -1 && b > a) return JSONObject(t.substring(a, b + 1).replace("\n", " "))
         throw Exception("Bad JSON")
+    }
+
+
+    private fun callGemVision(k: String, pr: String, b64: String): String {
+        val gUrl = "https://googleapis.com" + k
+        val c = (URL(gUrl).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"; setRequestProperty("Content-Type", "application/json"); connectTimeout = 8000; readTimeout = 8000; doOutput = true
+        }
+        try {
+            val parts = JSONArray()
+                .put(JSONObject().put("text", pr))
+                .put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", b64)))
+            val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", parts)))
+            c.outputStream.use { it.write(b.toString().toByteArray()) }
+            val res = c.inputStream.bufferedReader().readText()
+            return JSONObject(res).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
+        } finally { c.disconnect() }
     }
 
     private fun callGem(k: String, pr: String): JSONObject {
