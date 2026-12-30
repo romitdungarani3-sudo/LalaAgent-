@@ -456,7 +456,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
     override fun onDestroy() {
         super.onDestroy(); instance = null; mainHandler.removeCallbacksAndMessages(null)
         try { unregisterReceiver(powerReceiver) } catch (_: Exception) {}
-        sm?.unregisterListener(this); sr?.destroy(); anim?.cancel()
+        sm?.unregisterListener(this); sr?.destroy(); anim?.cancel(); VoiceSpeaker.shutdown()
         if (::bv.isInitialized) wm.removeView(bv); if (::ev.isInitialized) wm.removeView(ev); if (::cursorView.isInitialized) wm.removeView(cursorView)
     }
 

@@ -1274,8 +1274,7 @@ object AgentBrain {
 
 
     private fun callGemVision(k: String, pr: String, b64: String): String {
-        val gUrl = "https://googleapis.com" + k
-        val c = (URL(gUrl).openConnection() as HttpURLConnection).apply {
+        val c = (URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + k).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"; setRequestProperty("Content-Type", "application/json"); connectTimeout = 8000; readTimeout = 8000; doOutput = true
         }
         try {
@@ -1284,7 +1283,9 @@ object AgentBrain {
                 .put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", b64)))
             val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", parts)))
             c.outputStream.use { it.write(b.toString().toByteArray()) }
-            val res = c.inputStream.bufferedReader().readText()
+            val code = c.responseCode
+            val res = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
+            if (code !in 200..299) throw Exception("Vision HTTP $code")
             return JSONObject(res).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
         } finally { c.disconnect() }
     }
