@@ -14,11 +14,20 @@ object VoiceSpeaker {
         tts = TextToSpeech(ctx.applicationContext) { st ->
             if (st == TextToSpeech.SUCCESS) {
                 tts?.setLanguage(Locale("hi", "IN"))
-                tts?.setSpeechRate(1.1f)
+                val p = ctx.getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
+                tts?.setPitch(p.getFloat("tts_pitch", 1.0f))
+                tts?.setSpeechRate(p.getFloat("tts_rate", 1.08f))
                 ready = true
                 pending?.let { tts?.speak(it, TextToSpeech.QUEUE_FLUSH, null, "tts"); pending = null }
             }
         }
+    }
+
+    fun setVoiceStyle(ctx: Context, pitch: Float, rate: Float) {
+        ctx.getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).edit()
+            .putFloat("tts_pitch", pitch).putFloat("tts_rate", rate).apply()
+        tts?.setPitch(pitch)
+        tts?.setSpeechRate(rate)
     }
 
     fun speak(ctx: Context, txt: String) {

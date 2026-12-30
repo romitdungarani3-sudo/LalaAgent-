@@ -81,6 +81,99 @@ object AgentBrain {
 
 
 
+
+        // 1. Voice Pitch & Speed Studio
+        if (lower.contains("awaz patli") || lower.contains("awaz bhari") || lower.contains("fast bol") || lower.contains("slow bol") || lower.contains("normal awaz")) {
+            when {
+                lower.contains("patli") -> VoiceSpeaker.setVoiceStyle(context, 1.45f, 1.1f)
+                lower.contains("bhari") -> VoiceSpeaker.setVoiceStyle(context, 0.72f, 0.98f)
+                lower.contains("fast") -> VoiceSpeaker.setVoiceStyle(context, 1.0f, 1.45f)
+                lower.contains("slow") -> VoiceSpeaker.setVoiceStyle(context, 1.0f, 0.80f)
+                else -> VoiceSpeaker.setVoiceStyle(context, 1.0f, 1.08f)
+            }
+            VoiceSpeaker.speak(context, "Ji sir, meri nayi awaz kaisi lag rahi hai?")
+            onUpdate("🎙️ Voice Style Updated")
+            return
+        }
+
+        // 2. Brain Backup & Restore
+        if (lower.contains("memory backup") || lower.contains("brain backup")) {
+            try {
+                val data = "MEMORY=" + (prefs.getString("user_memory", "") ?: "") + "\nEXPENSE=" + prefs.getInt("total_expense", 0) + "\nTARGET=" + (prefs.getString("user_target", "") ?: "")
+                val f = java.io.File(context.getExternalFilesDir(null), "Lala_Brain_Backup.txt")
+                f.writeText(data)
+                VoiceSpeaker.speak(context, "Ji sir, aapki saari memory aur hisab backup file mein save kar liya hai.")
+                onUpdate("💾 Backup Saved: ${f.name}")
+            } catch (e: Exception) { onUpdate("Backup Error: ${e.message}") }
+            return
+        }
+        if (lower.contains("memory restore") || lower.contains("brain restore")) {
+            try {
+                val f = java.io.File(context.getExternalFilesDir(null), "Lala_Brain_Backup.txt")
+                if (f.exists()) {
+                    val lines = f.readLines()
+                    val mem = lines.firstOrNull { it.startsWith("MEMORY=") }?.removePrefix("MEMORY=") ?: ""
+                    val exp = lines.firstOrNull { it.startsWith("EXPENSE=") }?.removePrefix("EXPENSE=")?.toIntOrNull() ?: 0
+                    val tgt = lines.firstOrNull { it.startsWith("TARGET=") }?.removePrefix("TARGET=") ?: ""
+                    prefs.edit().putString("user_memory", mem).putInt("total_expense", exp).putString("user_target", tgt).apply()
+                    VoiceSpeaker.speak(context, "Ji sir, aapki purani memory aur hisab wapas restore kar diya hai.")
+                    onUpdate("♻️ Brain Restored!")
+                } else {
+                    VoiceSpeaker.speak(context, "Sir, abhi koi backup file nahi mili.")
+                }
+            } catch (e: Exception) { onUpdate("Restore Error: ${e.message}") }
+            return
+        }
+
+        // 3. Goal & Dream Accountability Tracker
+        if (lower.startsWith("target set") || lower.startsWith("mera target")) {
+            val tgt = goal.replace(Regex("target set kar|target set|mera target hai|mera target", RegexOption.IGNORE_CASE), "").trim()
+            if (tgt.isNotEmpty() && !lower.contains("bata")) {
+                prefs.edit().putString("user_target", tgt).apply()
+                VoiceSpeaker.speak(context, "Ji sir, aapka target note kar liya hai: $tgt. Main roz yaad dilaunga.")
+                onUpdate("🎯 Target: $tgt")
+                return
+            } else {
+                val savedTgt = prefs.getString("user_target", "Abhi koi target set nahi hai sir.") ?: ""
+                VoiceSpeaker.speak(context, "Sir, aapka target hai: $savedTgt")
+                onUpdate("🎯 $savedTgt")
+                return
+            }
+        }
+
+        // 4. Busy Mode Auto-SMS / Clipboard Responder
+        if (lower.contains("main busy hoon") || lower.contains("busy mode")) {
+            val busyMsg = "Abhi main meeting/driving mein busy hoon, thodi der mein call karunga. (Auto-reply via Lala AI)"
+            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("BusyMsg", busyMsg))
+            VoiceSpeaker.speak(context, "Ji sir, busy message clipboard par copy kar diya hai aur phone silent kar raha hoon.")
+            (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager).ringerMode = AudioManager.RINGER_MODE_SILENT
+            onUpdate("🔕 Busy Mode ON")
+            return
+        }
+
+        // 5. Autonomous Planner, Debate, Podcast & Language Tutor
+        if (lower.startsWith("plan bana") || lower.startsWith("debate kar") || lower.contains("podcast suna") || lower.contains("sikha")) {
+            val key = prefs.getString("api_key", "") ?: ""
+            if (key.isEmpty()) { onUpdate("Error: Save Gemini Key"); return }
+            VoiceSpeaker.speak(context, "Ji sir, taiyar kar raha hoon.")
+            onUpdate("🚀 Generating AI Response...")
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val prompt = "You are Lala AI v12 Autonomous Suite. Request: $goal. Provide a crisp, engaging Hinglish/Gujarati response (4-5 lines max) suitable for voice narration. Reply raw JSON: {\"action\":\"DONE\",\"value\":\"ok\",\"say\":\"your response\"}"
+                    val res = callGem(key, prompt)
+                    val sayTxt = res.optString("say", "Ji sir, ho gaya.")
+                    withContext(Dispatchers.Main) {
+                        VoiceSpeaker.speak(context, sayTxt)
+                        onUpdate("🌟 $sayTxt")
+                    }
+                } catch (e: Exception) {
+                    withContext(Dispatchers.Main) { onUpdate("Error: ${e.message}") }
+                }
+            }
+            return
+        }
+
         // Super AI Suite (Research, Code, Writer, English Coach, Math Solver, Story/Jokes, Diet, Motivation)
         if (lower.startsWith("research kar") || lower.startsWith("code likh") || lower.contains("application likh") ||
             lower.contains("bio bana") || lower.contains("interview le") || lower.contains("kahani suna") ||
