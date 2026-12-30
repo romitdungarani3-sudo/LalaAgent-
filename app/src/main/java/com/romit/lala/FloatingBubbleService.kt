@@ -44,7 +44,10 @@ class FloatingBubbleService : Service(), SensorEventListener {
                         hasAlertedFullCharge = true; VoiceSpeaker.speak(this@FloatingBubbleService, "Sir, battery $lvl percent ho gayi hai, charger nikal lijiye!")
                     }
                 }
-                Intent.ACTION_BATTERY_LOW -> VoiceSpeaker.speak(this@FloatingBubbleService, "Warning sir, battery kam hai.")
+                                Intent.ACTION_BATTERY_LOW -> {
+                    setWakeWordState(false)
+                    VoiceSpeaker.speak(this@FloatingBubbleService, "Battery kam hai sir, eco battery saver on kar diya hai.")
+                }
             }
         }
     }
