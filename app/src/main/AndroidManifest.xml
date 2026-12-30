@@ -52,7 +52,7 @@
             </intent-filter>
         </service>
         <service
-            android:name=".FloatingBubbleService" android:foregroundServiceType="microphone"
+            android:name=".FloatingBubbleService" android:foregroundServiceType="specialUse|microphone"
             android:foregroundServiceType="specialUse"
             android:exported="false">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="AI voice assistant floating overlay"/>
