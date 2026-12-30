@@ -292,11 +292,7 @@ object AgentBrain {
                     }
                     delay(320)
                 } catch (e: CancellationException) { throw e }
-                catch (e: Exception) { withContext(Dispatchers.Main) { onUpdate("Error: " + e.message) }; break }
-            }
-        }
-    }
-
+                catch (e: Exception) { withContext(Dispatchers.Main) { onUpdate("Error: " + e.message) }; break
         }
     }
 
@@ -343,4 +339,6 @@ object AgentBrain {
             if (cands == null || cands.length() == 0) throw Exception("Safety block")
             return extJson(cands.getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text"))
         } finally { c.disconnect()
-
+        }
+    }
+}
