@@ -78,6 +78,41 @@ object AgentBrain {
 
 
 
+
+        // Super AI Suite (Research, Code, Writer, English Coach, Math Solver, Story/Jokes, Diet, Motivation)
+        if (lower.startsWith("research kar") || lower.startsWith("code likh") || lower.contains("application likh") ||
+            lower.contains("bio bana") || lower.contains("interview le") || lower.contains("kahani suna") ||
+            lower.contains("joke suna") || lower.contains("shayari") || lower.contains("diet plan") ||
+            lower.contains("motivate kar") || lower.contains("rashifal") || lower.startsWith("solve kar") ||
+            lower.startsWith("soch samajh ke")) {
+            val key = prefs.getString("api_key", "") ?: ""
+            if (key.isEmpty()) { onUpdate("Error: Save Gemini Key"); return }
+            val mem = prefs.getString("user_memory", "none") ?: "none"
+            val persona = prefs.getString("voice_persona", "JARVIS") ?: "JARVIS"
+            VoiceSpeaker.speak(context, "Ji sir, soch raha hoon.")
+            onUpdate("🧠 Super AI Thinking...")
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val aiPrompt = "You are Lala AI Super-Brain ($persona mode). User Knowledge: $mem. User Request: $goal. Rules: Give a crisp, practical, human-friendly response in Hinglish/Gujarati (max 4 short lines). If code or letter is requested, put full text in value and short voice summary in say. Reply raw JSON: {\"action\":\"COPY_OR_TYPE\",\"value\":\"full generated text\",\"say\":\"spoken answer\"}"
+                    val res = callGem(key, aiPrompt)
+                    val fullVal = res.optString("value", "")
+                    val sayTxt = res.optString("say", "Ji sir, taiyar hai.")
+                    withContext(Dispatchers.Main) {
+                        if (fullVal.isNotEmpty()) {
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            cm.setPrimaryClip(android.content.ClipData.newPlainText("LalaAI", fullVal))
+                            srv?.typeText(fullVal)
+                        }
+                        VoiceSpeaker.speak(context, sayTxt)
+                        onUpdate("✨ $sayTxt\n$fullVal")
+                    }
+                } catch (e: Exception) {
+                    withContext(Dispatchers.Main) { onUpdate("Error: ${e.message}") }
+                }
+            }
+            return
+        }
+
         // 1. Live Two-Way Conversation Mode ("Baat kar" / "Bye Lala")
         if (lower.contains("baat kar") || lower.contains("live chat") || lower.contains("talk mode")) {
             FloatingBubbleService.setLiveTalkMode(true)
