@@ -35,6 +35,11 @@ class FloatingBubbleService : Service(), SensorEventListener {
         fun setAutoScroll(enable: Boolean) {
             Handler(Looper.getMainLooper()).post { instance?.toggleAutoScrollLoop(enable) }
         }
+
+        fun setLiveTalkMode(enable: Boolean) {
+            Handler(Looper.getMainLooper()).post { instance?.toggleLiveConversation(enable) }
+        }
+
         fun setAntiTheft(enable: Boolean) {
             Handler(Looper.getMainLooper()).post { instance?.toggleTheftAlarm(enable) }
         }
@@ -71,6 +76,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
         instance = this
         startForegroundNotification()
         VoiceSpeaker.init(this)
+        try { registerReceiver(powerReceiver, android.content.IntentFilter().apply { addAction(Intent.ACTION_POWER_CONNECTED); addAction(Intent.ACTION_POWER_DISCONNECTED); addAction(Intent.ACTION_BATTERY_LOW) }) } catch (_: Exception) {}
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         sm = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sm?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
@@ -298,6 +304,28 @@ class FloatingBubbleService : Service(), SensorEventListener {
     }
 
 
+
+    private var liveTalkActive = false
+    private val powerReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(ctx: Context?, i: Intent?) {
+            when (i?.action) {
+                Intent.ACTION_POWER_CONNECTED -> VoiceSpeaker.speak(this@FloatingBubbleService, "Charging connected sir.")
+                Intent.ACTION_POWER_DISCONNECTED -> VoiceSpeaker.speak(this@FloatingBubbleService, "Charger nikal gaya hai sir.")
+                Intent.ACTION_BATTERY_LOW -> VoiceSpeaker.speak(this@FloatingBubbleService, "Warning sir, battery kam hai.")
+            }
+        }
+    }
+
+    fun toggleLiveConversation(enable: Boolean) {
+        liveTalkActive = enable
+        if (enable) {
+            VoiceSpeaker.speak(this, "Ji sir, main sun raha hoon, baat kijiye.")
+            mainHandler.postDelayed({ activateBubbleForCommand(false) }, 1500)
+        } else {
+            VoiceSpeaker.speak(this, "Thik hai sir, phir milenge.")
+        }
+    }
+
     private var autoScrollActive = false
     private var antiTheftArmed = false
     private val autoScrollTask = object : Runnable {
@@ -409,13 +437,14 @@ class FloatingBubbleService : Service(), SensorEventListener {
         AgentBrain.executeGoal(this, cmd) { st ->
             card.text = st
             if (st.startsWith("Done") || st.startsWith("Error") || st.startsWith("Safety")) {
-                mainHandler.postDelayed({ showSideCard(false); startPassiveWakeWordLoop() }, 1800)
+                mainHandler.postDelayed({ if (liveTalkActive) activateBubbleForCommand(false) else { showSideCard(false); startPassiveWakeWordLoop() } }, 1800)
             }
         }
     }
 
     override fun onDestroy() {
         super.onDestroy(); instance = null; mainHandler.removeCallbacks(autoDockRunnable)
+        try { unregisterReceiver(powerReceiver) } catch (_: Exception) {}
         sm?.unregisterListener(this); sr?.destroy(); anim?.cancel()
         if (::bv.isInitialized) wm.removeView(bv); if (::ev.isInitialized) wm.removeView(ev); if (::cursorView.isInitialized) wm.removeView(cursorView)
     }

@@ -77,6 +77,83 @@ object AgentBrain {
 
 
 
+
+        // 1. Live Two-Way Conversation Mode ("Baat kar" / "Bye Lala")
+        if (lower.contains("baat kar") || lower.contains("live chat") || lower.contains("talk mode")) {
+            FloatingBubbleService.setLiveTalkMode(true)
+            onUpdate("🗣️ Live Talk Mode ON")
+            return
+        }
+        if (lower.contains("bye lala") || lower.contains("baat band")) {
+            FloatingBubbleService.setLiveTalkMode(false)
+            onUpdate("👋 Live Talk OFF")
+            return
+        }
+
+        // 2. Smart Form Auto-Filler ("Form bhar de")
+        if (lower.contains("form bhar") || lower.contains("auto fill")) {
+            if (srv != null) {
+                val mem = prefs.getString("user_memory", "Romit Dungarani, India") ?: "Romit"
+                srv.typeText(mem.split("|").firstOrNull()?.trim() ?: "Romit")
+                VoiceSpeaker.speak(context, "Ji sir, form mein aapki detail bhar di hai.")
+                onUpdate("📝 Form Auto-Filled")
+                return
+            }
+        }
+
+        // 3. Scheduled Future Task ("5 minute baad [command]")
+        if (lower.contains("minute baad") || lower.contains("min baad")) {
+            val mins = Regex("\\d+").find(lower)?.value?.toIntOrNull() ?: 1
+            val futureTask = goal.replace(Regex("\\d+\\s*(minute|min)\\s*baad", RegexOption.IGNORE_CASE), "").trim()
+            if (futureTask.isNotEmpty()) {
+                VoiceSpeaker.speak(context, "Ji sir, $mins minute baad ye kaam kar dunga.")
+                onUpdate("⏰ Scheduled in $mins min: $futureTask")
+                Handler(Looper.getMainLooper()).postDelayed({
+                    executeGoal(context, futureTask, onUpdate)
+                }, mins * 60000L)
+                return
+            }
+        }
+
+        // 4. Voice-to-PDF Document Maker ("Letter PDF bana ...")
+        if (lower.contains("letter pdf") || lower.contains("document pdf")) {
+            val docText = goal.replace(Regex("letter pdf|document pdf|banao|bana", RegexOption.IGNORE_CASE), "").trim()
+            try {
+                val pdf = android.graphics.pdf.PdfDocument()
+                val page = pdf.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, 1).create())
+                val paint = android.graphics.Paint().apply { textSize = 16f; color = android.graphics.Color.BLACK }
+                page.canvas.drawText("LALA AI PRO - VOICE DOCUMENT", 40f, 50f, paint)
+                page.canvas.drawText(docText.take(80), 40f, 100f, paint)
+                pdf.finishPage(page)
+                val f = java.io.File(context.getExternalFilesDir(null), "Lala_Doc.pdf")
+                java.io.FileOutputStream(f).use { pdf.writeTo(it) }
+                pdf.close()
+                VoiceSpeaker.speak(context, "Ji sir, aapke bolne par PDF document bana diya hai.")
+                onUpdate("📄 Voice PDF Created")
+                return
+            } catch (_: Exception) {}
+        }
+
+        // 5. Quick Settings & Mobile Data Panel
+        if (lower.contains("quick settings") || lower.contains("control panel") || lower.contains("mobile data") || lower.contains("hotspot")) {
+            if (lower.contains("data") || lower.contains("hotspot")) {
+                context.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            } else {
+                srv?.openNotifications()
+            }
+            VoiceSpeaker.speak(context, "Ji sir, control panel khol diya hai.")
+            onUpdate("⚙️ Quick Panel Opened")
+            return
+        }
+
+        // 6. Screenshot + Instant Share Trigger
+        if (lower.contains("screenshot") && lower.contains("share")) {
+            srv?.takeScreenshot()
+            VoiceSpeaker.speak(context, "Ji sir, screenshot le liya hai, ab share menu khol raha hoon.")
+            onUpdate("📸 Screenshot Taken")
+            return
+        }
+
         // 1. Smart Notification Reader
         if (lower.contains("notification padh") || lower.contains("naya message") || lower.contains("kya message aaya")) {
             val msg = OtpNotificationService.lastNotification
