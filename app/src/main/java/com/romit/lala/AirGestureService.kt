@@ -47,6 +47,9 @@ class AirGestureService : Service(), LifecycleOwner {
     }
     private fun runFrame(proxy: ImageProxy) {
         try {
+        val ib = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val tempC = (ib?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 300) ?: 300) / 10.0
+        if (tempC > 41.0) { VoiceSpeaker.speak(this, "Phone garam ho gaya hai sir, camera band kar raha hoon."); stopSelf(); return }
             val bmp = proxy.toBitmap()
             val m = Matrix().apply { postRotate(proxy.imageInfo.rotationDegrees.toFloat()); postScale(-1f, 1f) }
             val rot = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)

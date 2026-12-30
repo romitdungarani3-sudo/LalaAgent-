@@ -49,6 +49,16 @@ object AgentBrain {
             }
         }
 
+        // Auto-correct speech mistake: "open call" / "start call" -> "open"
+        if (lower.endsWith("open call") || lower.endsWith("start call") || lower.endsWith("khol call")) {
+            val fixedApp = cleanGoal.replace(Regex("open call|start call|khol call", RegexOption.IGNORE_CASE), "").trim()
+            if (fixedApp.isNotEmpty() && openApp(context, fixedApp)) { VoiceSpeaker.speak(context, "$fixedApp khol raha hoon sir."); onUpdate("🚀 $fixedApp"); return }
+        }
+        if (lower.contains("battery setting") || lower.contains("background lock")) {
+            safeStart(context, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            VoiceSpeaker.speak(context, "Battery optimization setting khol di hai sir, Lala AI ko Dont Optimize par rakhein."); onUpdate("🔋 Battery Whitelist"); return
+        }
+
         if (lower.contains("cloud backup") || lower.contains("hisab share") || lower.contains("backup bhej")) {
             val txt = "Lala AI Backup\nExpense: Rs." + prefs.getInt("total_expense", 0) + "\nBudget: Rs." + prefs.getInt("daily_budget", 0) + "\nStock: " + prefs.getInt("shop_stock", 0) + "\nMemory: " + (prefs.getString("user_memory", "None") ?: "None")
             safeStart(context, Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, txt) }, "Save Backup"))

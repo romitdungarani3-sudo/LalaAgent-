@@ -6,6 +6,8 @@ android {
     namespace = "com.romit.lala"
     compileSdk = 34
     defaultConfig {
+        ndk { abiFilters += listOf("arm64-v8a") }
+
         applicationId = "com.romit.lala"
         minSdk = 26
         targetSdk = 34
