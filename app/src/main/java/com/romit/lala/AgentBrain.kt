@@ -89,6 +89,59 @@ object AgentBrain {
 
 
 
+
+        // === NEXT-GEN JARVIS LEVEL 6 FEATURES (v21.0) ===
+
+        // 1. Live Screen Text Copy ("Screen text copy")
+        if (lower.contains("screen") && lower.contains("copy")) {
+            if (srv != null) {
+                val raw = srv.getScreenElements().replace(Regex("\\[(IN|BTN|TXT)\\]|\\(\\d+,\\d+\\)"), "").replace("|", " ").replace(Regex("\\s+"), " ").trim()
+                if (raw.isNotEmpty()) {
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("ScreenText", raw))
+                    VoiceSpeaker.speak(context, "Ji sir, screen ka saara text clipboard mein copy kar diya hai.")
+                    onUpdate("📋 Copied: ${raw.take(120)}...")
+                } else {
+                    VoiceSpeaker.speak(context, "Sir, screen par koi readable text nahi mila.")
+                }
+                return
+            }
+        }
+
+        // 2. Proactive All-in-One Daily Briefing ("Daily briefing" / "Aaj ka report")
+        if (lower.contains("daily briefing") || lower.contains("aaj ka report") || lower.contains("full report")) {
+            val pct = (context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            val d = SimpleDateFormat("dd MMMM, hh:mm a", Locale.ENGLISH).format(Date())
+            val exp = prefs.getInt("total_expense", 0)
+            val stk = prefs.getInt("shop_stock", 0)
+            val tgt = prefs.getString("user_target", "koi target set nahi hai") ?: "koi target set nahi hai"
+            val brief = "Daily Briefing sir: Aaj $d hai. Battery $pct percent hai. Total kharcha $exp rupaye aur stock $stk unit hai. Aapka target: $tgt."
+            VoiceSpeaker.speak(context, brief)
+            onUpdate("📊 $brief")
+            return
+        }
+
+        // 3. Self-Evolving Memory Consolidator ("Memory optimize" / "Brain clean")
+        if (lower.contains("memory optimize") || lower.contains("brain clean")) {
+            val old = prefs.getString("user_memory", "") ?: ""
+            val unique = old.split("|").map { it.trim() }.filter { it.isNotEmpty() }.distinct().takeLast(15).joinToString(" | ")
+            prefs.edit().putString("user_memory", unique).apply()
+            VoiceSpeaker.speak(context, "Ji sir, AI memory optimize aur clean kar di hai.")
+            onUpdate("🧬 Memory Optimized (${unique.length} chars)")
+            return
+        }
+
+        // 4. Contextual App Smart Co-Pilot ("Smart mode")
+        if (lower.contains("smart mode") || lower.contains("context mode")) {
+            val pkg = srv?.getCurrentPackage() ?: ""
+            when {
+                pkg.contains("youtube") -> { FloatingBubbleService.setAutoScroll(true); onUpdate("▶️ YouTube Auto-Scroll ON") }
+                pkg.contains("whatsapp") -> { executeGoal(context, "reply likh de", onUpdate) }
+                else -> { executeGoal(context, "agla step kya karun", onUpdate) }
+            }
+            return
+        }
+
         // Infinite Skill Engine: Any Expert Persona & Universal Deep Search
         if (lower.contains("expert ban") || lower.contains("specialist ban")) {
             val role = goal.replace(Regex("expert ban ja|expert ban|specialist ban", RegexOption.IGNORE_CASE), "").trim()
