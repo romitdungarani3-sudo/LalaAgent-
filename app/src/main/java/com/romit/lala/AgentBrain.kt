@@ -149,7 +149,7 @@ object AgentBrain {
         // 6. Personal Daily Diary / Journal
         if (lower.startsWith("diary likh") || lower.startsWith("journal")) {
             val entry = goal.replace(Regex("diary likh|journal", RegexOption.IGNORE_CASE), "").trim()
-            val today = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault()).format(Date())
+            val today = SimpleDateFormat("dd-MM-yyyy", Locale.ENGLISH).format(Date())
             val oldD = prefs.getString("user_diary", "") ?: ""
             prefs.edit().putString("user_diary", "$oldD\n[$today] $entry").apply()
             VoiceSpeaker.speak(context, "Ji sir, aaj ki diary mein likh liya hai.")
@@ -683,7 +683,7 @@ object AgentBrain {
             val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
             am.ringerMode = AudioManager.RINGER_MODE_NORMAL
             val pct = (context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-            val t = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
+            val t = SimpleDateFormat("hh:mm a", Locale.ENGLISH).format(Date())
             VoiceSpeaker.speak(context, "Good morning sir! Abhi $t hue hain aur battery $pct percent hai.")
             searchUrl(context, "https://www.youtube.com/results?search_query=gujarati+live+news", "com.google.android.youtube")
             onUpdate("Done: Good Morning")
@@ -775,13 +775,13 @@ object AgentBrain {
             return
         }
         if ((lower.contains("time") && !lower.contains("timer")) || lower.contains("samay")) {
-            val t = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
+            val t = SimpleDateFormat("hh:mm a", Locale.ENGLISH).format(Date())
             VoiceSpeaker.speak(context, "Sir, abhi $t hue hain.")
             onUpdate("Done: $t")
             return
         }
         if (lower.contains("date") || lower.contains("tarikh")) {
-            val d = SimpleDateFormat("dd MMMM yyyy", Locale.getDefault()).format(Date())
+            val d = SimpleDateFormat("dd MMMM yyyy", Locale.ENGLISH).format(Date())
             VoiceSpeaker.speak(context, "Sir, aaj $d hai.")
             onUpdate("Done: $d")
             return
@@ -1044,7 +1044,7 @@ object AgentBrain {
 
     private fun extJson(t: String): JSONObject {
         val a = t.indexOf("{"); val b = t.lastIndexOf("}")
-        if (a != -1 && b > a) return JSONObject(t.substring(a, b + 1))
+        if (a != -1 && b > a) return JSONObject(t.substring(a, b + 1).replace("\n", " "))
         throw Exception("Bad JSON")
     }
 

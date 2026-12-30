@@ -122,7 +122,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
             override fun onTouch(v: View?, e: MotionEvent): Boolean {
                 when (e.action) {
                     MotionEvent.ACTION_DOWN -> {
-                        mainHandler.removeCallbacks(autoDockRunnable)
+                        mainHandler.removeCallbacksAndMessages(null)
                         ix = bubbleParams.x; iy = bubbleParams.y; tx = e.rawX; ty = e.rawY; dt = System.currentTimeMillis()
                         return true
                     }
@@ -226,7 +226,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
     }
 
     private fun scheduleAutoDock() {
-        mainHandler.removeCallbacks(autoDockRunnable)
+        mainHandler.removeCallbacksAndMessages(null)
         if (!isActiveCommandMode) mainHandler.postDelayed(autoDockRunnable, 3000)
     }
 
@@ -245,7 +245,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
     }
 
     private fun undockFromEdge() {
-        mainHandler.removeCallbacks(autoDockRunnable)
+        mainHandler.removeCallbacksAndMessages(null)
         isDocked = false
         flContainer.animate().alpha(1.0f).setDuration(180).start()
         ValueAnimator.ofInt(bubbleParams.x, 14).apply {
@@ -442,7 +442,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
     }
 
     override fun onDestroy() {
-        super.onDestroy(); instance = null; mainHandler.removeCallbacks(autoDockRunnable)
+        super.onDestroy(); instance = null; mainHandler.removeCallbacksAndMessages(null)
         try { unregisterReceiver(powerReceiver) } catch (_: Exception) {}
         sm?.unregisterListener(this); sr?.destroy(); anim?.cancel()
         if (::bv.isInitialized) wm.removeView(bv); if (::ev.isInitialized) wm.removeView(ev); if (::cursorView.isInitialized) wm.removeView(cursorView)

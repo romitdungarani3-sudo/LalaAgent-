@@ -177,6 +177,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updatePermissionBadges() {
+        try {
         val accOn = AgentAccessibilityService.instance != null
         val ovrOn = Settings.canDrawOverlays(this)
         val flat = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: ""
@@ -185,6 +186,7 @@ class MainActivity : AppCompatActivity() {
         btnAcc.text = if (accOn) "✅ Screen" else "❌ Screen"
         btnOvr.text = if (ovrOn) "🚀 Bubble" else "❌ Bubble"
         btnOtp.text = if (otpOn) "✅ OTP" else "❌ OTP"
+        } catch (_: Exception) {}
     }
 
     private fun requestAllRuntimePermissions() {
