@@ -16,7 +16,14 @@ class AgentAccessibilityService : AccessibilityService() {
     }
 
     override fun onServiceConnected() { super.onServiceConnected(); instance = this }
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        val pkg = event?.packageName?.toString() ?: return
+        val blockedApp = getSharedPreferences("LalaPrefs", MODE_PRIVATE).getString("detox_blocked_app", "") ?: ""
+        if (blockedApp.isNotEmpty() && pkg.contains(blockedApp, ignoreCase = true)) {
+            performGlobalAction(GLOBAL_ACTION_HOME)
+            VoiceSpeaker.speak(this, "Sir, ye app abhi lock hai.")
+        }
+    }
     override fun onInterrupt() {}
     override fun onDestroy() { super.onDestroy(); instance = null }
 

@@ -75,6 +75,132 @@ object AgentBrain {
             }
         }
 
+
+        // 1. Voice Personalities (Jarvis / Gujarati / Boss)
+        if (lower.contains("jarvis mode") || lower.contains("gujarati mode") || lower.contains("boss mode")) {
+            val mode = when {
+                lower.contains("jarvis") -> "JARVIS"
+                lower.contains("gujarati") -> "GUJARATI"
+                else -> "BOSS"
+            }
+            prefs.edit().putString("voice_persona", mode).apply()
+            val reply = when (mode) {
+                "JARVIS" -> "Systems online, Sir. Jarvis protocol activated."
+                "GUJARATI" -> "Ram Ram Saheb! Lala AI Gujarati andaaz ma taiyar chhe."
+                else -> "Boss mode on. Bol shu kaam chhe?"
+            }
+            VoiceSpeaker.speak(context, reply)
+            onUpdate("Persona: $mode")
+            return
+        }
+
+        // 2. Anti-Theft Siren On/Off
+        if (lower.contains("chori") || lower.contains("theft") || lower.contains("siren")) {
+            val on = !lower.contains("off") && !lower.contains("band")
+            FloatingBubbleService.setAntiTheft(on)
+            onUpdate(if (on) "🚨 Anti-Theft Armed" else "✅ Anti-Theft OFF")
+            return
+        }
+
+        // 3. Reels / Shorts Auto-Scroll On/Off
+        if (lower.contains("auto scroll") || lower.contains("autoscroll")) {
+            val on = !lower.contains("off") && !lower.contains("band")
+            FloatingBubbleService.setAutoScroll(on)
+            onUpdate(if (on) "🔄 Auto-Scroll ON" else "⏹️ Auto-Scroll OFF")
+            return
+        }
+
+        // 4. App Detox Blocker (Lock/Unlock any distracting app)
+        if (lower.contains("app unlock") || lower.contains("detox off")) {
+            prefs.edit().remove("detox_blocked_app").apply()
+            VoiceSpeaker.speak(context, "Ji sir, sabhi apps unlock kar di hain.")
+            onUpdate("Done: All Apps Unlocked")
+            return
+        }
+        if ((lower.contains("instagram") || lower.contains("facebook") || lower.contains("game") || lower.contains("youtube")) && (lower.contains("block") || lower.contains("detox"))) {
+            val target = when {
+                lower.contains("instagram") -> "instagram"
+                lower.contains("facebook") -> "facebook"
+                lower.contains("youtube") -> "youtube"
+                else -> "game"
+            }
+            prefs.edit().putString("detox_blocked_app", target).apply()
+            VoiceSpeaker.speak(context, "Ji sir, $target ko block kar diya hai.")
+            onUpdate("🔒 Blocked: $target")
+            return
+        }
+
+        // 5. Voice Expense & Hisab Tracker
+        if (lower.contains("rupaye") || lower.contains("kharcha likh") || lower.contains("expense")) {
+            val amt = Regex("\\d+").find(lower)?.value?.toIntOrNull() ?: 0
+            if (amt > 0) {
+                val prevTotal = prefs.getInt("total_expense", 0) + amt
+                val log = (prefs.getString("expense_log", "") ?: "") + "\n• ₹$amt ($goal)"
+                prefs.edit().putInt("total_expense", prevTotal).putString("expense_log", log).apply()
+                VoiceSpeaker.speak(context, "Ji sir, $amt rupaye likh liye. Total kharcha $prevTotal rupaye hua hai.")
+                onUpdate("💰 Added ₹$amt | Total: ₹$prevTotal")
+                return
+            }
+        }
+        if (lower.contains("total kharcha") || lower.contains("kharcha bata")) {
+            val total = prefs.getInt("total_expense", 0)
+            VoiceSpeaker.speak(context, "Sir, aapka total kharcha $total rupaye hai.")
+            onUpdate("💰 Total Expense: ₹$total")
+            return
+        }
+        if (lower.contains("kharcha clear")) {
+            prefs.edit().putInt("total_expense", 0).remove("expense_log").apply()
+            VoiceSpeaker.speak(context, "Ji sir, kharcha hisab clear kar diya.")
+            onUpdate("Done: Expense Reset")
+            return
+        }
+
+        // 6. Battery Saver Profile & Smart Files/Downloads
+        if (lower.contains("battery bachao") || lower.contains("power saver")) {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, 2, 0)
+            context.startActivity(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            VoiceSpeaker.speak(context, "Ji sir, Battery saver settings khol di hain.")
+            onUpdate("🔋 Battery Saver")
+            return
+        }
+        if (lower.contains("download") || lower.contains("file manager")) {
+            context.startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            VoiceSpeaker.speak(context, "Ji sir, Downloads folder khol raha hoon.")
+            onUpdate("📁 Downloads Opened")
+            return
+        }
+
+        // 7. Multimodal Camera Vision Trigger ("Ye kya hai")
+        if (lower.contains("ye kya hai") || lower.contains("bill padh") || lower.contains("photo dekh")) {
+            context.startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            VoiceSpeaker.speak(context, "Ji sir, camera samne rakhiye, main dekh raha hoon.")
+            onUpdate("👁️ Vision Camera Active")
+            return
+        }
+
+        // 8. Smart Contextual Reply Generator ("Reply likh de")
+        if (lower.contains("reply likh") || lower.contains("jawab likh") || lower.contains("smart reply")) {
+            if (srv != null) {
+                val chatContext = srv.getScreenElements().take(600)
+                val key = prefs.getString("api_key", "") ?: ""
+                if (key.isNotEmpty()) {
+                    CoroutineScope(Dispatchers.IO).launch {
+                        try {
+                            val res = callGem(key, "Read this chat screen and generate a short polite Hinglish reply to send. Screen: $chatContext. Reply raw JSON: {\"action\":\"TYPE\",\"value\":\"your reply\",\"say\":\"Ji sir, reply likh diya hai.\"}")
+                            val rep = res.optString("value", "Ji bilkul, abhi karta hoon.")
+                            withContext(Dispatchers.Main) {
+                                srv.typeText(rep)
+                                VoiceSpeaker.speak(context, "Ji sir, reply likh diya hai.")
+                                onUpdate("💬 Reply: $rep")
+                            }
+                        } catch (_: Exception) {}
+                    }
+                    return
+                }
+            }
+        }
+
         if (lower.contains("good morning")) {
             val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
             am.ringerMode = AudioManager.RINGER_MODE_NORMAL
@@ -348,7 +474,7 @@ object AgentBrain {
                 val scr = s.getScreenElements()
                 val mem = prefs.getString("user_memory", "none") ?: "none"
                 val ref = if (step > 1 && scr == prevScreen) "WARNING: Previous action ($lastAction) failed! Self-correct with CLICK_XY." else "OK"
-                val prompt = "Chinese Mobile-Agent-v2 Hinglish Agent. Memory: $mem. Note: $workingNote. Goal: $goal. App: $pkg. Reflector: $ref. Screen: $scr. Reply raw JSON: {\"action\":\"OPEN_APP|CLICK|CLICK_XY|TYPE|SAVE_DATA|PASTE_DATA|SCROLL|BACK|HOME|DONE\",\"value\":\"target\",\"say\":\"Ji sir...\"}"
+                val prompt = "Chinese Mobile-Agent-v2 Agent. Persona: ${prefs.getString("voice_persona", "JARVIS")}. Memory: $mem. Note: $workingNote. Goal: $goal. App: $pkg. Reflector: $ref. Screen: $scr. Reply raw JSON: {\"action\":\"OPEN_APP|CLICK|CLICK_XY|TYPE|SAVE_DATA|PASTE_DATA|SCROLL|BACK|HOME|DONE\",\"value\":\"target\",\"say\":\"Ji sir...\"}"
                 try {
                     val res = callGem(key, prompt)
                     val act = res.getString("action")

@@ -31,6 +31,14 @@ class FloatingBubbleService : Service(), SensorEventListener {
         fun refreshAppearance() {
             Handler(Looper.getMainLooper()).post { instance?.applyCustomAppearance() }
         }
+
+        fun setAutoScroll(enable: Boolean) {
+            Handler(Looper.getMainLooper()).post { instance?.toggleAutoScrollLoop(enable) }
+        }
+        fun setAntiTheft(enable: Boolean) {
+            Handler(Looper.getMainLooper()).post { instance?.toggleTheftAlarm(enable) }
+        }
+
         fun toggleWakeWord(enable: Boolean) {
             Handler(Looper.getMainLooper()).post { instance?.setWakeWordState(enable) }
         }
@@ -289,9 +297,53 @@ class FloatingBubbleService : Service(), SensorEventListener {
         mainHandler.postDelayed({ cursorView.visibility = View.GONE }, 1400)
     }
 
+
+    private var autoScrollActive = false
+    private var antiTheftArmed = false
+    private val autoScrollTask = object : Runnable {
+        override fun run() {
+            if (autoScrollActive) {
+                AgentAccessibilityService.instance?.scrollDown()
+                mainHandler.postDelayed(this, 12000L)
+            }
+        }
+    }
+
+    fun toggleAutoScrollLoop(enable: Boolean) {
+        autoScrollActive = enable
+        mainHandler.removeCallbacks(autoScrollTask)
+        if (enable) {
+            VoiceSpeaker.speak(this, "Ji sir, Reels auto scroll chalu kar diya hai.")
+            mainHandler.postDelayed(autoScrollTask, 12000L)
+        } else {
+            VoiceSpeaker.speak(this, "Ji sir, auto scroll band kar diya hai.")
+        }
+    }
+
+    fun toggleTheftAlarm(enable: Boolean) {
+        antiTheftArmed = enable
+        if (enable) {
+            VoiceSpeaker.speak(this, "Anti theft siren active hai sir. Phone hilne par alarm bajega.")
+        } else {
+            VoiceSpeaker.speak(this, "Anti theft siren band kar diya hai sir.")
+        }
+    }
+
     override fun onSensorChanged(e: SensorEvent?) {
         if (e?.sensor?.type == Sensor.TYPE_ACCELEROMETER) {
             val g = sqrt(((e.values[0]/9.81f)*(e.values[0]/9.81f) + (e.values[1]/9.81f)*(e.values[1]/9.81f) + (e.values[2]/9.81f)*(e.values[2]/9.81f)).toDouble()).toFloat()
+
+            if (antiTheftArmed && g > 1.45f) {
+                try {
+                    val am = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+                    am.setStreamVolume(android.media.AudioManager.STREAM_ALARM, am.getStreamMaxVolume(android.media.AudioManager.STREAM_ALARM), 0)
+                    val tg = android.media.ToneGenerator(android.media.AudioManager.STREAM_ALARM, 100)
+                    tg.startTone(android.media.ToneGenerator.TONE_CDMA_EMERGENCY_RINGBACK, 2500)
+                    VoiceSpeaker.speak(this, "Alert! Chor! Phone mat chhuo!")
+                } catch (_: Exception) {}
+                return
+            }
+
             if (g > 2.3f && System.currentTimeMillis() - lastShake > 2000 && !isActiveCommandMode) {
                 lastShake = System.currentTimeMillis(); wakeUpScreen(); activateBubbleForCommand(true)
             }
