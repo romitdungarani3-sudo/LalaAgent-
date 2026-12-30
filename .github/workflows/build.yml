@@ -19,7 +19,7 @@ jobs:
       - name: Fast Pre-Build Syntax Gate
         run: |
           python3 -c '
-          import glob, re
+          import glob
           for f in glob.glob("app/src/main/java/com/romit/lala/*.kt"):
               t = open(f).read()
               assert "EOF" not in [l.strip() for l in t.splitlines()], f"Stray EOF in {f}"
@@ -28,17 +28,17 @@ jobs:
           print("FAST_SYNTAX_GATE_PASSED_100_OK")
           '
 
-      - name: Set up JDK 17 with Gradle Cache
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: 'gradle'
+
+      - name: Setup Gradle with Smart Cache
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Build Debug APK Fast
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --parallel --build-cache --no-daemon
+        run: gradle assembleDebug --parallel --build-cache --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
