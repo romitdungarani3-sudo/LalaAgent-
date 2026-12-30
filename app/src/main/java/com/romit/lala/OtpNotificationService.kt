@@ -19,7 +19,7 @@ class OtpNotificationService : NotificationListenerService() {
         if (combined.length > 3) {
             lastNotification = combined.take(220)
         }
-        if (combined.contains("otp", true) || combined.contains("code", true) || combined.contains("aadhaar", true)) {
+        if (combined.contains("otp", true) || combined.contains("verification", true) || combined.contains("pin", true)) {
             val m = Pattern.compile("\\b(\\d{4,6})\\b").matcher(combined)
             if (m.find()) { lastOtp = m.group(1); otpTime = System.currentTimeMillis() }
         }

@@ -568,7 +568,7 @@ object AgentBrain {
             lower.startsWith("soch samajh ke")) {
             val key = (prefs.getString("api_key", "") ?: "").trim()
             if (key.isEmpty()) { onUpdate("Error: Save Gemini Key"); return }
-            val mem = prefs.getString("user_memory", "none") ?: "none"
+            val mem = (prefs.getString("user_memory", "none") ?: "none").takeLast(1200)
             val persona = prefs.getString("voice_persona", "JARVIS") ?: "JARVIS"
             VoiceSpeaker.speak(context, "Ji sir, soch raha hoon.")
             onUpdate("🧠 Super AI Thinking...")
@@ -1178,7 +1178,7 @@ object AgentBrain {
                 val pkg = s.getCurrentPackage()
                 if (blocked.any { pkg.contains(it, true) }) { withContext(Dispatchers.Main) { onUpdate("Safety Lock") }; break }
                 val scr = s.getScreenElements()
-                val mem = prefs.getString("user_memory", "none") ?: "none"
+                val mem = (prefs.getString("user_memory", "none") ?: "none").takeLast(1200)
                 val ref = if (step > 1 && scr == prevScreen) "WARNING: Previous action ($lastAction) failed! Self-correct with CLICK_XY." else "OK"
                 val prompt = "Chinese Mobile-Agent-v2 Agent. Persona: ${prefs.getString("voice_persona", "JARVIS")}. Memory: $mem. Note: $workingNote. Goal: $goal. App: $pkg. Reflector: $ref. Screen: $scr. Reply raw JSON: {\"action\":\"OPEN_APP|CLICK|CLICK_XY|TYPE|SAVE_DATA|PASTE_DATA|SCROLL|BACK|HOME|DONE\",\"value\":\"target\",\"say\":\"Ji sir...\"}"
                 try {
@@ -1216,7 +1216,7 @@ object AgentBrain {
     private fun findContactNumber(ctx: Context, target: String): String {
         var number = target.filter { it.isDigit() }
         if (number.length < 5 && ActivityCompat.checkSelfPermission(ctx, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
-            ctx.contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, null, null, null, null)?.use {
+            ctx.contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER), "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?", arrayOf("%$target%"), null)?.use {
                 while (it.moveToNext()) {
                     val name = it.getString(it.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)) ?: ""
                     if (name.contains(target, true)) {
@@ -1237,7 +1237,7 @@ object AgentBrain {
     private fun makeDirectCall(ctx: Context, target: String): Boolean {
         var number = target.filter { it.isDigit() || it == '+' }
         if (number.length < 5 && ActivityCompat.checkSelfPermission(ctx, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
-            ctx.contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, null, null, null, null)?.use {
+            ctx.contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER), "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?", arrayOf("%$target%"), null)?.use {
                 while (it.moveToNext()) {
                     val name = it.getString(it.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)) ?: ""
                     if (name.contains(target, true)) { number = it.getString(it.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER)); break }
