@@ -343,3 +343,4 @@ object AgentBrain {
             if (cands == null || cands.length() == 0) throw Exception("Safety block")
             return extJson(cands.getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text"))
         } finally { c.disconnect()
+
