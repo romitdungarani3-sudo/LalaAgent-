@@ -94,6 +94,111 @@ object AgentBrain {
 
 
 
+
+        // === 8 NEW PRACTICAL FEATURES (v24.0 — 212+ Features) ===
+
+        // 1. Live World Clock ("India mein kya time hua" / "Dubai time" / "Ghana time")
+        if ((lower.contains("india") || lower.contains("dubai") || lower.contains("london") || lower.contains("ghana") || lower.contains("america")) && lower.contains("time")) {
+            val tzId = when {
+                lower.contains("india") -> "Asia/Kolkata"
+                lower.contains("dubai") -> "Asia/Dubai"
+                lower.contains("london") -> "Europe/London"
+                lower.contains("america") -> "America/New_York"
+                else -> "Africa/Accra"
+            }
+            val sdf = SimpleDateFormat("hh:mm a, dd MMM", Locale.ENGLISH).apply { timeZone = java.util.TimeZone.getTimeZone(tzId) }
+            val worldTime = sdf.format(Date())
+            VoiceSpeaker.speak(context, "Sir, abhi wahan $worldTime hue hain.")
+            onUpdate("🌍 $tzId: $worldTime")
+            return
+        }
+
+        // 2. Voice Speed Dial 1-2-3 ("Speed dial 1 set Mummy" -> "Speed dial 1")
+        if (lower.contains("speed dial")) {
+            val slot = Regex("[1-3]").find(lower)?.value ?: "1"
+            if (lower.contains("set")) {
+                val contact = cleanGoal.replace(Regex("speed dial|set|par|[1-3]", RegexOption.IGNORE_CASE), "").trim()
+                prefs.edit().putString("speed_dial_$slot", contact).apply()
+                VoiceSpeaker.speak(context, "Ji sir, speed dial $slot par $contact set kar diya hai.")
+                onUpdate("⚡ Speed Dial $slot = $contact")
+                return
+            } else {
+                val saved = prefs.getString("speed_dial_$slot", "") ?: ""
+                if (saved.isNotEmpty() && makeDirectCall(context, saved)) {
+                    VoiceSpeaker.speak(context, "Speed dial $slot: $saved ko call laga raha hoon.")
+                    onUpdate("📞 Speed Dial $slot: $saved")
+                } else {
+                    VoiceSpeaker.speak(context, "Sir, speed dial $slot khali hai.")
+                }
+                return
+            }
+        }
+
+        // 3. Overcharging Battery Guard Toggle ("Charging alert on/off")
+        if (lower.contains("charging alert") || lower.contains("overcharge")) {
+            val on = !lower.contains("off") && !lower.contains("band")
+            prefs.edit().putBoolean("overcharge_guard", on).apply()
+            VoiceSpeaker.speak(context, if (on) "Ji sir, 95 percent charging alert on hai." else "Charging alert off.")
+            onUpdate(if (on) "🔋 Overcharge Guard ON" else "🔋 Overcharge Guard OFF")
+            return
+        }
+
+        // 4. Voice Stopwatch ("Stopwatch chalu kar" / "Stopwatch roko")
+        if (lower.contains("stopwatch")) {
+            if (lower.contains("roko") || lower.contains("stop") || lower.contains("band")) {
+                val startT = prefs.getLong("sw_start", 0L)
+                if (startT > 0L) {
+                    val secs = (System.currentTimeMillis() - startT) / 1000.0
+                    prefs.edit().remove("sw_start").apply()
+                    VoiceSpeaker.speak(context, "Stopwatch ruka: $secs second hue hain.")
+                    onUpdate("⏱️ Stopped: ${secs}s")
+                }
+            } else {
+                prefs.edit().putLong("sw_start", System.currentTimeMillis()).apply()
+                VoiceSpeaker.speak(context, "Stopwatch shuru ho gaya hai sir!")
+                onUpdate("⏱️ Stopwatch Running...")
+            }
+            return
+        }
+
+        // 5. Daily Water Intake Tracker ("Maine pani pi liya" / "Kitna pani piya")
+        if (lower.contains("pani pi") || lower.contains("water count")) {
+            var glasses = prefs.getInt("water_glasses", 0)
+            if (lower.contains("liya") || lower.contains("add")) glasses++
+            prefs.edit().putInt("water_glasses", glasses).apply()
+            VoiceSpeaker.speak(context, "Bahut badhiya sir! Aaj aapne $glasses glass pani piya hai.")
+            onUpdate("💧 Water Today: $glasses / 8 Glasses")
+            return
+        }
+
+        // 6. Panic Stealth Mode ("Stealth mode" / "Sab chhupa de")
+        if (lower.contains("stealth mode") || lower.contains("sab chhupa")) {
+            prefs.edit().putBoolean("bot_unlocked", false).apply()
+            srv?.goHome()
+            VoiceSpeaker.speak(context, "Stealth mode active.")
+            onUpdate("🥷 Stealth Mode Locked")
+            return
+        }
+
+        // 7. WhatsApp Status / Caption Studio & Smart Decision Maker
+        if (lower.startsWith("status bana") || lower.contains("mein se kya chunun")) {
+            val key = (prefs.getString("api_key", "") ?: "").trim()
+            if (key.isNotEmpty()) {
+                CoroutineScope(Dispatchers.IO).launch {
+                    try {
+                        val res = callGem(key, "Lala AI 212-Feature Pro Suite. Request: $cleanGoal. Give a crisp, smart Hinglish answer in 3 short lines. Reply raw JSON: {\"action\":\"DONE\",\"value\":\"ok\",\"say\":\"answer\"}")
+                        val ans = res.optString("say", "Done sir.")
+                        withContext(Dispatchers.Main) {
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            cm.setPrimaryClip(ClipData.newPlainText("LalaStatus", ans))
+                            VoiceSpeaker.speak(context, ans); onUpdate("✨ $ans")
+                        }
+                    } catch (_: Exception) {}
+                }
+                return
+            }
+        }
+
         // === 10 ULTRA-SMART FEATURES (v23.0 — 204+ Features) ===
 
         // 1. Custom Wake-Word Name Changer ("Ab se tera naam Jarvis hai")

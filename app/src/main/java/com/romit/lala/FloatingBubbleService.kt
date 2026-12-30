@@ -66,6 +66,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
     private var sm: SensorManager? = null
     private var lastShake = 0L
     private var lastFlip = 0L
+    private var lastChargeAlert = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
     private val autoDockRunnable = Runnable { dockToEdge() }
 
@@ -77,7 +78,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
         instance = this
         startForegroundNotification()
         VoiceSpeaker.init(this)
-        try { registerReceiver(powerReceiver, android.content.IntentFilter().apply { addAction(Intent.ACTION_POWER_CONNECTED); addAction(Intent.ACTION_POWER_DISCONNECTED); addAction(Intent.ACTION_BATTERY_LOW) }) } catch (_: Exception) {}
+        try { registerReceiver(powerReceiver, android.content.IntentFilter().apply { addAction(Intent.ACTION_POWER_CONNECTED); addAction(Intent.ACTION_POWER_DISCONNECTED); addAction(Intent.ACTION_BATTERY_LOW); addAction(Intent.ACTION_BATTERY_CHANGED) }) } catch (_: Exception) {}
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         sm = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sm?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
@@ -312,6 +313,18 @@ class FloatingBubbleService : Service(), SensorEventListener {
             when (i?.action) {
                 Intent.ACTION_POWER_CONNECTED -> VoiceSpeaker.speak(this@FloatingBubbleService, "Charging connected sir.")
                 Intent.ACTION_POWER_DISCONNECTED -> VoiceSpeaker.speak(this@FloatingBubbleService, "Charger nikal gaya hai sir.")
+                
+                Intent.ACTION_BATTERY_CHANGED -> {
+                    val lvl = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
+                    val status = i.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1)
+                    val isCharging = status == android.os.BatteryManager.BATTERY_STATUS_CHARGING || status == android.os.BatteryManager.BATTERY_STATUS_FULL
+                    val guardOn = getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).getBoolean("overcharge_guard", true)
+                    if (guardOn && isCharging && lvl >= 95 && System.currentTimeMillis() - lastChargeAlert > 180000L) {
+                        lastChargeAlert = System.currentTimeMillis()
+                        VoiceSpeaker.speak(this@FloatingBubbleService, "Sir, battery $lvl percent ho gayi hai, charger nikal lijiye!")
+                    }
+                }
+
                 Intent.ACTION_BATTERY_LOW -> VoiceSpeaker.speak(this@FloatingBubbleService, "Warning sir, battery kam hai.")
             }
         }
