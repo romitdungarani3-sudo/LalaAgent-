@@ -179,8 +179,8 @@ object AgentBrain {
             return
         }
         if (lower.contains("age nikal") || lower.contains("umar")) {
-            val yr = Regex("\\d{4}").find(lower)?.value?.toIntOrNull() ?: 2000
-            val age = 2026 - yr
+            val yr = Regex("\\d{4}").find(lower)?.value?.toIntOrNull() ?: 2000; val curYr = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+            val age = curYr - yr
             VoiceSpeaker.speak(context, "Sir, aapki umar $age saal hai.")
             onUpdate("🎂 Age: $age Years")
             return
@@ -260,7 +260,7 @@ object AgentBrain {
         if (lower.contains("memory backup") || lower.contains("brain backup")) {
             try {
                 val data = "MEMORY=" + (prefs.getString("user_memory", "") ?: "") + "\nEXPENSE=" + prefs.getInt("total_expense", 0) + "\nTARGET=" + (prefs.getString("user_target", "") ?: "")
-                val f = java.io.File(context.getExternalFilesDir(null), "Lala_Brain_Backup.txt")
+                val f = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Lala_Brain_Backup.txt")
                 f.writeText(data)
                 VoiceSpeaker.speak(context, "Ji sir, aapki saari memory aur hisab backup file mein save kar liya hai.")
                 onUpdate("💾 Backup Saved: ${f.name}")
@@ -269,7 +269,7 @@ object AgentBrain {
         }
         if (lower.contains("memory restore") || lower.contains("brain restore")) {
             try {
-                val f = java.io.File(context.getExternalFilesDir(null), "Lala_Brain_Backup.txt")
+                val f = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Lala_Brain_Backup.txt")
                 if (f.exists()) {
                     val lines = f.readLines()
                     val mem = lines.firstOrNull { it.startsWith("MEMORY=") }?.removePrefix("MEMORY=") ?: ""
@@ -417,7 +417,7 @@ object AgentBrain {
                 page.canvas.drawText("LALA AI PRO - VOICE DOCUMENT", 40f, 50f, paint)
                 page.canvas.drawText(docText.take(80), 40f, 100f, paint)
                 pdf.finishPage(page)
-                val f = java.io.File(context.getExternalFilesDir(null), "Lala_Doc.pdf")
+                val f = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Lala_Doc.pdf")
                 java.io.FileOutputStream(f).use { pdf.writeTo(it) }
                 pdf.close()
                 VoiceSpeaker.speak(context, "Ji sir, aapke bolne par PDF document bana diya hai.")
@@ -482,7 +482,7 @@ object AgentBrain {
                     if (yPos > 800f) break
                 }
                 pdf.finishPage(page)
-                val pdfFile = java.io.File(context.getExternalFilesDir(null), "Lala_Report.pdf")
+                val pdfFile = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Lala_Report.pdf")
                 java.io.FileOutputStream(pdfFile).use { pdf.writeTo(it) }
                 pdf.close()
                 VoiceSpeaker.speak(context, "Ji sir, Hisab ki PDF file bana di hai.")
@@ -609,7 +609,7 @@ object AgentBrain {
 
         // 5. Voice Expense & Hisab Tracker
         if (lower.contains("rupaye") || lower.contains("kharcha likh") || lower.contains("expense")) {
-            val amt = Regex("\\d+").find(lower)?.value?.toIntOrNull() ?: 0
+            val amt = Regex("\\d+").findAll(lower).lastOrNull()?.value?.toIntOrNull() ?: 0
             if (amt > 0) {
                 val prevTotal = prefs.getInt("total_expense", 0) + amt
                 val log = (prefs.getString("expense_log", "") ?: "") + "\n• ₹$amt ($goal)"
@@ -774,7 +774,7 @@ object AgentBrain {
             onUpdate("Done: $pct%")
             return
         }
-        if (lower.contains("time") || lower.contains("samay")) {
+        if ((lower.contains("time") && !lower.contains("timer")) || lower.contains("samay")) {
             val t = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
             VoiceSpeaker.speak(context, "Sir, abhi $t hue hain.")
             onUpdate("Done: $t")

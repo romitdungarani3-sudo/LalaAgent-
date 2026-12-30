@@ -173,8 +173,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
         undockFromEdge()
         isActiveCommandMode = true
         showSideCard(true, "🎙️ Bolo sir...")
-        if (speakGreeting) VoiceSpeaker.speak(this, "Ji sir, boliye.")
-        restartRecognizer()
+        if (speakGreeting) { VoiceSpeaker.speak(this, "Ji sir, boliye."); mainHandler.postDelayed({ restartRecognizer() }, 950) } else restartRecognizer()
     }
 
     private fun startPassiveWakeWordLoop() {
