@@ -11,8 +11,8 @@ android {
         applicationId = "com.romit.lala"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "2.0"
+        versionCode = 44
+        versionName = "44.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
