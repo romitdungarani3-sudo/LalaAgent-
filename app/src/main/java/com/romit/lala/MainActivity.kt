@@ -18,6 +18,7 @@ import java.io.File
 import java.io.FileOutputStream
 
 class MainActivity : AppCompatActivity() {
+    companion object { var isBioVerified = false }
 
     private lateinit var tvLog: TextView
     private lateinit var etApiKey: EditText
@@ -55,7 +56,7 @@ class MainActivity : AppCompatActivity() {
         VoiceSpeaker.init(this)
 
         val km = getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
-        if (km.isKeyguardSecure && intent.getBooleanExtra("unlocked_ok", false).not()) {
+        if (km.isKeyguardSecure && savedInstanceState == null && !isBioVerified) {
             @Suppress("DEPRECATION")
             val authIntent = km.createConfirmDeviceCredentialIntent("Lala AI Pro Owner Lock", "Verify Fingerprint, Face or PIN to access Lala AI")
             if (authIntent != null) {
@@ -164,10 +165,10 @@ class MainActivity : AppCompatActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 909 && resultCode != RESULT_OK) {
+        if (requestCode == 909) { if (resultCode == RESULT_OK) { isBioVerified = true; return }
             Toast.makeText(this, "Owner Authentication Required!", Toast.LENGTH_SHORT).show()
             finish()
-        }
+        } }
     }
 
     override fun onResume() {

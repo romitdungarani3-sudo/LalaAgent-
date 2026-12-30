@@ -316,7 +316,7 @@ object AgentBrain {
             onUpdate("🚀 Generating AI Response...")
             CoroutineScope(Dispatchers.IO).launch {
                 try {
-                    val prompt = "You are Lala AI v12 Autonomous Suite. Request: $goal. Provide a crisp, engaging Hinglish/Gujarati response (4-5 lines max) suitable for voice narration. Reply raw JSON: {\"action\":\"DONE\",\"value\":\"ok\",\"say\":\"your response\"}"
+                    val prompt = "You are Lala AI v12 (${prefs.getString("voice_persona", "JARVIS")} style). Request: $goal. Provide a crisp, engaging Hinglish/Gujarati response (4-5 lines max) suitable for voice narration. Reply raw JSON: {\"action\":\"DONE\",\"value\":\"ok\",\"say\":\"your response\"}"
                     val res = callGem(key, prompt)
                     val sayTxt = res.optString("say", "Ji sir, ho gaya.")
                     withContext(Dispatchers.Main) {

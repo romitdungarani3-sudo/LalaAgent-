@@ -366,7 +366,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
                     val am = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
                     am.setStreamVolume(android.media.AudioManager.STREAM_ALARM, am.getStreamMaxVolume(android.media.AudioManager.STREAM_ALARM), 0)
                     val tg = android.media.ToneGenerator(android.media.AudioManager.STREAM_ALARM, 100)
-                    tg.startTone(android.media.ToneGenerator.TONE_CDMA_EMERGENCY_RINGBACK, 2500)
+                    tg.startTone(android.media.ToneGenerator.TONE_CDMA_EMERGENCY_RINGBACK, 2500); mainHandler.postDelayed({ try { tg.release() } catch (_: Exception) {} }, 2600)
                     VoiceSpeaker.speak(this, "Alert! Chor! Phone mat chhuo!")
                 } catch (_: Exception) {}
                 return
