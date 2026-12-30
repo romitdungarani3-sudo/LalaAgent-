@@ -173,6 +173,29 @@ object AgentBrain {
             }
         }
 
+        // === v41.0: AUTO-CAPTCHA SOLVER & SMART FORM FILLER ===
+        if (lower.contains("captcha") || lower.contains("form bhar")) {
+            if (srv != null) {
+                val scr = srv.getScreenElements()
+                val mem = prefs.getString("user_memory", "") ?: ""
+                CoroutineScope(Dispatchers.IO).launch {
+                    try {
+                        val res = callGem("FREE", "Read screen elements and user memory. Find Captcha code or empty form field and return exact text to type. Memory: $mem. Screen: ${scr.take(1400)}. JSON: {\"action\":\"TYPE\",\"value\":\"text_to_type\",\"say\":\"Captcha aur form bhar raha hoon bhai!\"}")
+                        val txt = res.optString("value", "")
+                        val say = res.optString("say", "Form bhar raha hoon bhai!")
+                        withContext(Dispatchers.Main) {
+                            if (txt.isNotEmpty()) srv.typeText(txt)
+                            VoiceSpeaker.speak(context, say)
+                            onUpdate("Done: $say")
+                        }
+                    } catch (e: Exception) {
+                        withContext(Dispatchers.Main) { onUpdate("Error: ${e.message}") }
+                    }
+                }
+                return
+            }
+        }
+
         if (lower.contains("cloud backup") || lower.contains("hisab share") || lower.contains("backup bhej")) {
             val txt = "Lala AI Backup\nExpense: Rs." + prefs.getInt("total_expense", 0) + "\nBudget: Rs." + prefs.getInt("daily_budget", 0) + "\nStock: " + prefs.getInt("shop_stock", 0) + "\nMemory: " + (prefs.getString("user_memory", "None") ?: "None")
             safeStart(context, Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, txt) }, "Save Backup"))

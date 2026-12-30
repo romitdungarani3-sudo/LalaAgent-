@@ -35,7 +35,7 @@ class VoiceBridgeActivity : Activity() {
                     FloatingBubbleService.updateCard(cmd)
                     AgentBrain.executeGoal(applicationContext, cmd, { st ->
                         FloatingBubbleService.updateCard(st)
-                        if (st.startsWith("Done") || st.startsWith("▶️") || st.startsWith("💬") || st.startsWith("📄") || st.startsWith("🗑️")) {
+                        if (!st.startsWith("[") && !st.startsWith("⏳") && !st.startsWith("🎙️")) {
                             h.postDelayed({ startListeningCycle() }, 1600L)
                         }
                     })
