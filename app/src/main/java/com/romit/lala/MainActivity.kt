@@ -88,7 +88,7 @@ class MainActivity : AppCompatActivity() {
             override fun onStartTrackingTouch(s: SeekBar?) {}; override fun onStopTrackingTouch(s: SeekBar?) {}
         })
         findViewById<TextView>(R.id.btnHelpList).setOnClickListener { tvLog.scrollTo(0, 0); tvLog.text = "255+ Commands Active: Air gesture on/off | Cloud backup bhej | Data saver on | RAM clean kar | Research/Coder/Business/Teacher/Doctor/Writer agent | India/Ghana time | Speed dial 1-3 | Udhar | Budget | GST | EMI | Byaj | Mileage | BMI | Call | WhatsApp | OTP" }
-        findViewById<Button>(R.id.btnSaveKey).setOnClickListener { prefs.edit().putString("api_key", etApiKey.text.toString().trim()).apply(); Toast.makeText(this, "Key Saved!", Toast.LENGTH_SHORT).show() }
+        findViewById<Button>(R.id.btnSaveKey).setOnClickListener { val v = etApiKey.text.toString().trim(); prefs.edit().putString("api_key", v).putString("user_memory", v).apply(); Toast.makeText(this, "Profile Saved for Auto-Form!", Toast.LENGTH_SHORT).show() }
         btnAcc.setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         btnOvr.setOnClickListener { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
         btnOtp.setOnClickListener { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }

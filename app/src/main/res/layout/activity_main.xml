@@ -1,69 +1,73 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#08090D" android:padding="16dp" android:fillViewport="true">
+<ScrollView xmlns:android="https://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#090B10" android:padding="14dp" android:fillViewport="true">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
 
-        <!-- HERO HEADER CARD -->
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_glass_card" android:orientation="vertical" android:padding="18dp" android:layout_marginBottom="14dp">
+        <!-- TOP HEADER: MASCOT + TITLE + PERMISSION BAR -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_glass_card" android:orientation="vertical" android:padding="16dp" android:layout_marginBottom="12dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="✦ LALA AI ULTRA" android:textColor="#FBBF24" android:textSize="22sp" android:textStyle="bold" android:letterSpacing="0.06"/>
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="PRO OS" android:textColor="#38BDF8" android:textSize="11sp" android:textStyle="bold" android:background="@drawable/bg_input_pill" android:paddingLeft="10dp" android:paddingRight="10dp" android:paddingTop="4dp" android:paddingBottom="4dp"/>
+                <TextView android:layout_width="48dp" android:layout_height="48dp" android:gravity="center" android:text="🥟" android:textSize="28sp" android:background="@drawable/bg_input_pill" android:layout_marginEnd="12dp"/>
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="LALA AI • BHAVISH EDITION" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="● Autonomous Screen, Voice &amp; Vision OS" android:textColor="#38BDF8" android:textSize="11sp" android:layout_marginTop="2dp"/>
+                </LinearLayout>
             </LinearLayout>
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Neural Voice • 7-Gesture Vision • Autonomous Agent" android:textColor="#94A3B8" android:textSize="12sp" android:layout_marginTop="4dp"/>
 
-            <!-- PERMISSION PILLS -->
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="14dp">
-                <Button android:id="@+id/btnGrantAcc" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:text="Screen" android:textSize="11sp" android:textStyle="bold" android:textColor="#E2E8F0" android:background="@drawable/bg_input_pill" android:layout_marginEnd="6dp"/>
-                <Button android:id="@+id/btnGrantOverlay" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:text="Bubble" android:textSize="11sp" android:textStyle="bold" android:textColor="#E2E8F0" android:background="@drawable/bg_input_pill" android:layout_marginEnd="6dp"/>
-                <Button android:id="@+id/btnGrantOtp" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:text="OTP" android:textSize="11sp" android:textStyle="bold" android:textColor="#E2E8F0" android:background="@drawable/bg_input_pill"/>
+                <Button android:id="@+id/btnGrantAcc" android:layout_width="0dp" android:layout_weight="1" android:layout_height="38dp" android:text="Screen" android:textSize="11sp" android:textStyle="bold" android:textColor="#E2E8F0" android:background="@drawable/bg_input_pill" android:layout_marginEnd="6dp"/>
+                <Button android:id="@+id/btnGrantOverlay" android:layout_width="0dp" android:layout_weight="1" android:layout_height="38dp" android:text="Bubble" android:textSize="11sp" android:textStyle="bold" android:textColor="#E2E8F0" android:background="@drawable/bg_input_pill" android:layout_marginEnd="6dp"/>
+                <Button android:id="@+id/btnGrantOtp" android:layout_width="0dp" android:layout_weight="1" android:layout_height="38dp" android:text="OTP" android:textSize="11sp" android:textStyle="bold" android:textColor="#E2E8F0" android:background="@drawable/bg_input_pill"/>
             </LinearLayout>
         </LinearLayout>
 
-        <!-- PRIMARY LAUNCH CONTROLS -->
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="14dp">
-            <Button android:id="@+id/btnStartBubble" android:layout_width="0dp" android:layout_weight="1.15" android:layout_height="52dp" android:text="🚀 LAUNCH BUBBLE" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:background="@drawable/bg_btn_cyan" android:layout_marginEnd="8dp"/>
-            <Button android:id="@+id/btnSpeak" android:layout_width="0dp" android:layout_weight="1" android:layout_height="52dp" android:text="🎙️ SPEAK NOW" android:textColor="#090A0F" android:textSize="13sp" android:textStyle="bold" android:background="@drawable/bg_btn_gold"/>
+        <!-- PRIMARY HERO BUTTONS -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="12dp">
+            <Button android:id="@+id/btnStartBubble" android:layout_width="0dp" android:layout_weight="1.15" android:layout_height="52dp" android:text="✨ START ASSISTANT" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:background="@drawable/bg_btn_cyan" android:layout_marginEnd="8dp"/>
+            <Button android:id="@+id/btnSpeak" android:layout_width="0dp" android:layout_weight="1" android:layout_height="52dp" android:text="🎙️ TALK NOW" android:textColor="#090A0F" android:textSize="13sp" android:textStyle="bold" android:background="@drawable/bg_btn_gold"/>
         </LinearLayout>
 
-        <!-- AI ENGINE & SECURITY GLASS CARD -->
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_glass_card" android:orientation="vertical" android:padding="16dp" android:layout_marginBottom="14dp">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="FREE BUILT-IN AI ENGINE (NO API KEY NEEDED)" android:textColor="#38BDF8" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.08"/>
+        <!-- VOICE STUDIO & HANDS-FREE CARD -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_glass_card" android:orientation="vertical" android:padding="14dp" android:layout_marginBottom="12dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="VOICE &amp; LANGUAGE STUDIO (GUJ / HIN / ENG)" android:textColor="#FBBF24" android:textSize="11sp" android:textStyle="bold"/>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
-                <EditText android:id="@+id/etApiKey" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:hint="100% Free Unlimited AI Active ✓" android:textColor="#F8FAFC" android:textColorHint="#64748B" android:textSize="13sp" android:background="@drawable/bg_input_pill" android:paddingLeft="12dp" android:paddingRight="12dp" android:singleLine="true" android:layout_marginEnd="8dp"/>
-                <Button android:id="@+id/btnSaveKey" android:layout_width="86dp" android:layout_height="44dp" android:text="SAVE" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="12sp" android:background="@drawable/bg_btn_cyan"/>
+                <Button android:id="@+id/btnChooseVoice" android:layout_width="0dp" android:layout_weight="1.2" android:layout_height="42dp" android:text="🗣️ SELECT VOICE" android:textColor="#090A0F" android:textStyle="bold" android:textSize="11sp" android:background="@drawable/bg_btn_gold" android:layout_marginEnd="6dp"/>
+                <Button android:id="@+id/btnDownloadVoices" android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp" android:text="📥 DOWNLOAD" android:textColor="#38BDF8" android:textStyle="bold" android:textSize="11sp" android:background="@drawable/bg_input_pill"/>
             </LinearLayout>
+            <Switch android:id="@+id/swWakeWord" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="🎙️ Hey Lala Continuous Hands-Free Mode" android:textColor="#E2E8F0" android:textSize="12sp" android:layout_marginTop="10dp"/>
+        </LinearLayout>
 
-            <Switch android:id="@+id/swWakeWord" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="🎙️ Hey Lala Hands-Free Wake-Word" android:textColor="#E2E8F0" android:textSize="13sp" android:layout_marginTop="12dp"/>
-
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="10dp">
-                <EditText android:id="@+id/etMasterCode" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:hint="Owner Secret Lock PIN" android:textColor="#F8FAFC" android:textColorHint="#64748B" android:textSize="13sp" android:background="@drawable/bg_input_pill" android:paddingLeft="12dp" android:paddingRight="12dp" android:singleLine="true" android:layout_marginEnd="8dp"/>
-                <Button android:id="@+id/btnSetMasterCode" android:layout_width="86dp" android:layout_height="44dp" android:text="LOCK" android:textColor="#090A0F" android:textStyle="bold" android:textSize="12sp" android:background="@drawable/bg_btn_gold"/>
+        <!-- AUTO-FORM MEMORY & SECURITY CARD -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_glass_card" android:orientation="vertical" android:padding="14dp" android:layout_marginBottom="12dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="AUTO-FORM MEMORY &amp; OWNER LOCK" android:textColor="#38BDF8" android:textSize="11sp" android:textStyle="bold"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
+                <EditText android:id="@+id/etApiKey" android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp" android:hint="Save Name, Address, Email for Auto-Form" android:textColor="#F8FAFC" android:textColorHint="#64748B" android:textSize="12sp" android:background="@drawable/bg_input_pill" android:paddingLeft="12dp" android:paddingRight="12dp" android:singleLine="true" android:layout_marginEnd="6dp"/>
+                <Button android:id="@+id/btnSaveKey" android:layout_width="78dp" android:layout_height="42dp" android:text="SAVE" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="11sp" android:background="@drawable/bg_btn_cyan"/>
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
+                <EditText android:id="@+id/etMasterCode" android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp" android:hint="Secret Voice Lock PIN" android:textColor="#F8FAFC" android:textColorHint="#64748B" android:textSize="12sp" android:background="@drawable/bg_input_pill" android:paddingLeft="12dp" android:paddingRight="12dp" android:singleLine="true" android:layout_marginEnd="6dp"/>
+                <Button android:id="@+id/btnSetMasterCode" android:layout_width="78dp" android:layout_height="42dp" android:text="LOCK" android:textColor="#090A0F" android:textStyle="bold" android:textSize="11sp" android:background="@drawable/bg_btn_gold"/>
             </LinearLayout>
         </LinearLayout>
 
-        <!-- BUBBLE STUDIO CUSTOMIZATION CARD -->
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_glass_card" android:orientation="vertical" android:padding="16dp" android:layout_marginBottom="14dp">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="FLOATING ORB STUDIO &amp; SIZE" android:textColor="#FBBF24" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.08"/>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="10dp">
-                <Button android:id="@+id/btnStyle1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp" android:text="🤖" android:textSize="16sp" android:background="@drawable/bg_input_pill" android:layout_marginEnd="6dp"/>
-                <Button android:id="@+id/btnStyle2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp" android:text="🎧" android:textSize="16sp" android:background="@drawable/bg_input_pill" android:layout_marginEnd="6dp"/>
-                <Button android:id="@+id/btnStyle3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp" android:text="🔮" android:textSize="16sp" android:background="@drawable/bg_input_pill" android:layout_marginEnd="6dp"/>
-                <Button android:id="@+id/btnStyle4" android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp" android:text="✦ L" android:textColor="#FBBF24" android:textStyle="bold" android:background="@drawable/bg_input_pill" android:layout_marginEnd="6dp"/>
-                <Button android:id="@+id/btnPickPhoto" android:layout_width="0dp" android:layout_weight="1.3" android:layout_height="42dp" android:text="📷 PIC" android:textColor="#38BDF8" android:textSize="11sp" android:textStyle="bold" android:background="@drawable/bg_input_pill"/>
+        <!-- MASCOT AVATAR & ORB SIZE -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_glass_card" android:orientation="vertical" android:padding="14dp" android:layout_marginBottom="12dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="FLOATING CHARACTER AVATAR &amp; SIZE" android:textColor="#FBBF24" android:textSize="11sp" android:textStyle="bold"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
+                <Button android:id="@+id/btnStyle1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:text="🤖" android:textSize="16sp" android:background="@drawable/bg_input_pill" android:layout_marginEnd="5dp"/>
+                <Button android:id="@+id/btnStyle2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:text="🎧" android:textSize="16sp" android:background="@drawable/bg_input_pill" android:layout_marginEnd="5dp"/>
+                <Button android:id="@+id/btnStyle3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:text="🔮" android:textSize="16sp" android:background="@drawable/bg_input_pill" android:layout_marginEnd="5dp"/>
+                <Button android:id="@+id/btnStyle4" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:text="🥟" android:textSize="16sp" android:background="@drawable/bg_input_pill" android:layout_marginEnd="5dp"/>
+                <Button android:id="@+id/btnPickPhoto" android:layout_width="0dp" android:layout_weight="1.2" android:layout_height="40dp" android:text="📷 PIC" android:textColor="#38BDF8" android:textSize="10sp" android:textStyle="bold" android:background="@drawable/bg_input_pill"/>
             </LinearLayout>
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="10dp">
-                <Button android:id="@+id/btnChooseVoice" android:layout_width="0dp" android:layout_weight="1.2" android:layout_height="44dp" android:text="🗣️ SELECT AI VOICE" android:textColor="#090A0F" android:textStyle="bold" android:textSize="11sp" android:background="@drawable/bg_btn_gold" android:layout_marginEnd="6dp"/>
-                <Button android:id="@+id/btnDownloadVoices" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:text="📥 DOWNLOAD" android:textColor="#38BDF8" android:textStyle="bold" android:textSize="11sp" android:background="@drawable/bg_input_pill"/>
-            </LinearLayout>
-            <SeekBar android:id="@+id/sbBubbleSize" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" android:progress="58" android:layout_marginTop="10dp"/>
+            <SeekBar android:id="@+id/sbBubbleSize" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" android:progress="64" android:layout_marginTop="8dp"/>
         </LinearLayout>
 
-        <!-- LIVE NEURAL CONSOLE TERMINAL -->
+        <!-- BOTTOM LIVE ACTION FEED -->
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_glass_card" android:orientation="vertical" android:padding="14dp">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="8dp">
-                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="● LIVE NEURAL CONSOLE" android:textColor="#10B981" android:textSize="11sp" android:textStyle="bold"/>
-                <TextView android:id="@+id/btnHelpList" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="255+ COMMANDS ↗" android:textColor="#38BDF8" android:textSize="11sp" android:textStyle="bold"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="6dp">
+                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="● LIVE ACTION FEED" android:textColor="#10B981" android:textSize="11sp" android:textStyle="bold"/>
+                <TextView android:id="@+id/btnHelpList" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="1000+ COMMANDS ↗" android:textColor="#38BDF8" android:textSize="11sp" android:textStyle="bold"/>
             </LinearLayout>
-            <TextView android:id="@+id/tvLog" android:layout_width="match_parent" android:layout_height="190dp" android:text="System Online. Tap Launch Bubble or Speak Now..." android:textColor="#E2E8F0" android:textSize="13sp" android:fontFamily="monospace" android:background="@drawable/bg_input_pill" android:padding="12dp" android:scrollbars="vertical"/>
+            <TextView android:id="@+id/tvLog" android:layout_width="match_parent" android:layout_height="170dp" android:text="Ready! Tap Start Assistant and speak any command..." android:textColor="#E2E8F0" android:textSize="12sp" android:background="@drawable/bg_input_pill" android:padding="12dp" android:scrollbars="vertical"/>
         </LinearLayout>
 
     </LinearLayout>
