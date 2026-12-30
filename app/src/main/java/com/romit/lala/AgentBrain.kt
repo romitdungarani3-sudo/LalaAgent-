@@ -219,7 +219,7 @@ object AgentBrain {
         }
         if (lower.contains("camera") || lower.contains("selfie")) { safeStart(context, Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)); onUpdate("📷 Camera"); return }
         if (lower.contains("wifi")) { safeStart(context, Intent(Settings.ACTION_WIFI_SETTINGS)); onUpdate("📶 Wi-Fi"); return }
-        if (lower.contains("open") || lower.contains("khol")) { val app = cleanGoal.replace(Regex("open|kholo|khol|karo|kar", RegexOption.IGNORE_CASE), "").trim(); if (app.isNotEmpty() && openApp(context, app)) { onUpdate("🚀 $app"); return } }
+        if (lower.contains("open") || lower.contains("khol") || lower.contains("start") || lower.contains("sharu") || lower.contains("chalu")) { val app = cleanGoal.replace(Regex("open|kholo|khol|start|sharu|chalu|karo|kar|car", RegexOption.IGNORE_CASE), "").trim(); if (app.isNotEmpty() && openApp(context, app)) { onUpdate("🚀 $app"); return } }
         if (srv != null) {
             if (lower.contains("screenshot")) { srv.takeScreenshot(); onUpdate("📸 Screenshot"); return }
             if (lower.contains("lock screen")) { srv.lockScreen(); onUpdate("🔒 Locked"); return }
@@ -309,10 +309,10 @@ object AgentBrain {
         throw Exception("Bad JSON")
     }
     private fun callGem(k: String, pr: String): JSONObject {
-        val u = Uri.Builder().scheme("https").authority("generativelanguage.googleapis.com").appendEncodedPath("v1beta/models/gemini-3.5-flash-lite:generateContent").appendQueryParameter("key", k).build().toString()
+        val u = Uri.Builder().scheme("https").authority("generativelanguage.googleapis.com").appendEncodedPath("v1beta/models/gemini-2.5-flash:generateContent").appendQueryParameter("key", k).build().toString()
         val c = (URL(u).openConnection() as HttpURLConnection).apply { requestMethod = "POST"; setRequestProperty("Content-Type", "application/json"); connectTimeout = 8000; readTimeout = 8000; doOutput = true }
         try {
-            val cfg = JSONObject().put("temperature", 0.1).put("maxOutputTokens", 140).put("thinkingConfig", JSONObject().put("thinkingBudget", 0))
+            val cfg = JSONObject().put("temperature", 0.1).put("maxOutputTokens", 140)
             val b = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", pr.take(1500)))))).put("generationConfig", cfg)
             c.outputStream.use { it.write(b.toString().toByteArray()) }
             val code = c.responseCode
