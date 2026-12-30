@@ -271,7 +271,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
                 flContainer.setBackgroundResource(R.drawable.bg_bubble_4)
                 val path = prefs.getString("bubble_photo", null)
                 if (path != null && File(path).exists()) {
-                    BitmapFactory.decodeFile(path)?.let { ivPhoto.setImageBitmap(getCircularBitmap(it)); ivPhoto.visibility = View.VISIBLE; btn.visibility = View.GONE }
+                    BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = 4 })?.let { ivPhoto.setImageBitmap(getCircularBitmap(it)); ivPhoto.visibility = View.VISIBLE; btn.visibility = View.GONE }
                 }
             }
             else -> { flContainer.setBackgroundResource(R.drawable.bg_bubble_4); btn.text = "L"; btn.setTextColor(Color.parseColor("#F59E0B")) }

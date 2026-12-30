@@ -36,7 +36,8 @@ class AgentAccessibilityService : AccessibilityService() {
         return sb.toString().take(1400)
     }
 
-    private fun traverse(n: AccessibilityNodeInfo?, sb: StringBuilder) {
+    private fun traverse(n: AccessibilityNodeInfo?, sb: StringBuilder, depth: Int = 0) {
+        if (depth > 22) return
         if (n == null) return
         val t = n.text?.toString() ?: ""
         val d = n.contentDescription?.toString() ?: ""
@@ -45,7 +46,7 @@ class AgentAccessibilityService : AccessibilityService() {
             val tag = if (n.isEditable) "[IN]" else if (n.isClickable) "[BTN]" else "[TXT]"
             sb.append("$tag ${t.ifEmpty { d }}(${r.centerX()},${r.centerY()}) | ")
         }
-        for (i in 0 until n.childCount) traverse(n.getChild(i), sb)
+        for (i in 0 until n.childCount) traverse(n.getChild(i), sb, depth + 1)
     }
 
     fun clickByText(q: String): Boolean {

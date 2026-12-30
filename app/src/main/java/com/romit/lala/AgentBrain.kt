@@ -29,6 +29,7 @@ import java.util.Locale
 
 object AgentBrain {
 
+    private var activeJob: Job? = null
     private val blocked = listOf("com.google.android.apps.nbu.paisa.user", "com.phonepe.app", "net.one97.paytm", "in.org.npci.upiapp")
 
     fun executeGoal(context: Context, goal: String, onUpdate: (String) -> Unit) {
@@ -126,7 +127,8 @@ object AgentBrain {
 
         // 5. Live Internet Speed & Ping Diagnostics
         if (lower.contains("internet speed") || lower.contains("ping check")) {
-            CoroutineScope(Dispatchers.IO).launch {
+            activeJob?.cancel()
+        activeJob = CoroutineScope(Dispatchers.IO).launch {
                 val t1 = System.currentTimeMillis()
                 try {
                     val c = URL("https://www.google.com").openConnection() as HttpURLConnection
@@ -163,7 +165,8 @@ object AgentBrain {
 
         // 7. Bonus Utilities: SOS Blinker, Age/Unit Converter, Lucky Number, Brightness, Deep Clean
         if (lower.contains("flashlight blink") || lower.contains("sos light")) {
-            CoroutineScope(Dispatchers.IO).launch {
+            activeJob?.cancel()
+        activeJob = CoroutineScope(Dispatchers.IO).launch {
                 try {
                     val cm = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
                     val id = cm.cameraIdList[0]
@@ -226,7 +229,8 @@ object AgentBrain {
                 val scr = srv.getScreenElements().take(600)
                 val key = prefs.getString("api_key", "") ?: ""
                 if (key.isNotEmpty()) {
-                    CoroutineScope(Dispatchers.IO).launch {
+                    activeJob?.cancel()
+        activeJob = CoroutineScope(Dispatchers.IO).launch {
                         try {
                             val res = callGem(key, "NVIDIA Cosmos Predictive Engine: Look at screen and suggest next best user action in 1 short Hinglish line: $scr. Reply raw JSON: {\"action\":\"DONE\",\"value\":\"ok\",\"say\":\"suggestion\"}")
                             val sug = res.optString("say", "Aap search ya scroll kar sakte hain sir.")
@@ -314,7 +318,8 @@ object AgentBrain {
             if (key.isEmpty()) { onUpdate("Error: Save Gemini Key"); return }
             VoiceSpeaker.speak(context, "Ji sir, taiyar kar raha hoon.")
             onUpdate("🚀 Generating AI Response...")
-            CoroutineScope(Dispatchers.IO).launch {
+            activeJob?.cancel()
+        activeJob = CoroutineScope(Dispatchers.IO).launch {
                 try {
                     val prompt = "You are Lala AI v12 (${prefs.getString("voice_persona", "JARVIS")} style). Request: $goal. Provide a crisp, engaging Hinglish/Gujarati response (4-5 lines max) suitable for voice narration. Reply raw JSON: {\"action\":\"DONE\",\"value\":\"ok\",\"say\":\"your response\"}"
                     val res = callGem(key, prompt)
@@ -342,7 +347,8 @@ object AgentBrain {
             val persona = prefs.getString("voice_persona", "JARVIS") ?: "JARVIS"
             VoiceSpeaker.speak(context, "Ji sir, soch raha hoon.")
             onUpdate("🧠 Super AI Thinking...")
-            CoroutineScope(Dispatchers.IO).launch {
+            activeJob?.cancel()
+        activeJob = CoroutineScope(Dispatchers.IO).launch {
                 try {
                     val aiPrompt = "You are Lala AI Super-Brain ($persona mode). User Knowledge: $mem. User Request: $goal. Rules: Give a crisp, practical, human-friendly response in Hinglish/Gujarati (max 4 short lines). If code or letter is requested, put full text in value and short voice summary in say. Reply raw JSON: {\"action\":\"COPY_OR_TYPE\",\"value\":\"full generated text\",\"say\":\"spoken answer\"}"
                     val res = callGem(key, aiPrompt)
@@ -531,7 +537,8 @@ object AgentBrain {
                 val scrTxt = srv.getScreenElements().take(700)
                 val key = prefs.getString("api_key", "") ?: ""
                 if (key.isNotEmpty()) {
-                    CoroutineScope(Dispatchers.IO).launch {
+                    activeJob?.cancel()
+        activeJob = CoroutineScope(Dispatchers.IO).launch {
                         try {
                             val res = callGem(key, "Translate this screen text into simple Gujarati/Hinglish and summarize in 2 short lines: $scrTxt. Reply raw JSON: {\"action\":\"DONE\",\"value\":\"ok\",\"say\":\"translated summary\"}")
                             val tr = res.optString("say", "Translation done.")
@@ -655,7 +662,8 @@ object AgentBrain {
                 val chatContext = srv.getScreenElements().take(600)
                 val key = prefs.getString("api_key", "") ?: ""
                 if (key.isNotEmpty()) {
-                    CoroutineScope(Dispatchers.IO).launch {
+                    activeJob?.cancel()
+        activeJob = CoroutineScope(Dispatchers.IO).launch {
                         try {
                             val res = callGem(key, "Read this chat screen and generate a short polite Hinglish reply to send. Screen: $chatContext. Reply raw JSON: {\"action\":\"TYPE\",\"value\":\"your reply\",\"say\":\"Ji sir, reply likh diya hai.\"}")
                             val rep = res.optString("value", "Ji bilkul, abhi karta hoon.")
@@ -933,7 +941,8 @@ object AgentBrain {
         val key = prefs.getString("api_key", "") ?: ""
         if (key.isEmpty()) { onUpdate("Error: Save Gemini Key"); return }
 
-        CoroutineScope(Dispatchers.IO).launch {
+        activeJob?.cancel()
+        activeJob = CoroutineScope(Dispatchers.IO).launch {
             var prevScreen = ""
             var lastAction = "NONE"
             var workingNote = ""
