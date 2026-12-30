@@ -346,7 +346,7 @@ object AgentBrain {
             cm.setPrimaryClip(android.content.ClipData.newPlainText("LalaPwd", pwd))
             srv?.typeText(pwd)
             VoiceSpeaker.speak(context, "Ji sir, 12 digit ka strong password banakar copy kar diya hai.")
-            onUpdate("🔐 Password: $pwd")
+            Handler(Looper.getMainLooper()).postDelayed({ try { cm.setPrimaryClip(android.content.ClipData.newPlainText("", "")) } catch (_: Exception) {} }, 60000L); onUpdate("🔐 Password: $pwd (Auto-clears in 60s)")
             return
         }
 
@@ -738,7 +738,7 @@ object AgentBrain {
                 lower.contains("euro") -> 93.0
                 lower.contains("pound") -> 110.0
                 lower.contains("dirham") -> 23.5
-                else -> 5.6
+                else -> 5.55
             }
             val inr = (amt * rate).toInt()
             VoiceSpeaker.speak(context, "Sir, $amt currency lagbhag $inr Indian rupaye hote hain.")
@@ -1172,7 +1172,7 @@ object AgentBrain {
         activeJob = CoroutineScope(Dispatchers.IO).launch {
             var prevScreen = ""
             var lastAction = "NONE"
-            var workingNote = ""
+            var workingNote = ""; var stuckCount = 0
             for (step in 1..8) {
                 val s = AgentAccessibilityService.instance ?: break
                 val pkg = s.getCurrentPackage()
@@ -1186,7 +1186,7 @@ object AgentBrain {
                     val act = res.getString("action")
                     val valStr = res.optString("value", "")
                     val say = res.optString("say", "Ji sir")
-                    prevScreen = scr; lastAction = "$act($valStr)"
+                    if (step > 1 && scr == prevScreen) stuckCount++ else stuckCount = 0; if (stuckCount >= 3) { withContext(Dispatchers.Main) { onUpdate("Stopped: Screen stuck") }; break }; prevScreen = scr; lastAction = "$act($valStr)"
                     withContext(Dispatchers.Main) { VoiceSpeaker.speak(context, say); onUpdate("[$step] $say") }
                     when (act) {
                         "OPEN_APP" -> openApp(context, valStr)
@@ -1246,7 +1246,7 @@ object AgentBrain {
         }
         if (number.length >= 5) {
             val act = if (ActivityCompat.checkSelfPermission(ctx, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) Intent.ACTION_CALL else Intent.ACTION_DIAL
-            ctx.startActivity(Intent(act, Uri.parse("tel:$number")).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            ctx.startActivity(Intent(act, Uri.parse("tel:" + Uri.encode(number))).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
             return true
         }
         return false
