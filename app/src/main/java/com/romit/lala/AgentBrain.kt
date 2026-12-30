@@ -350,4 +350,3 @@ object AgentBrain {
 }
         }
     }
-}
