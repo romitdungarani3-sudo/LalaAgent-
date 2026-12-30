@@ -23,6 +23,32 @@ object AgentBrain {
         if (depth > 3) return
         VoiceSpeaker.init(context)
         val cleanGoal = goal.trim().take(600)
+        // === v32.0: GUJARATI DIALECT MAPPER & WHATSAPP CLOUD BACKUP ===
+        val gujGoal = cleanGoal
+            .replace("ફોન લગાવ", "call").replace("ફોન કર", "call")
+            .replace("સમય", "time").replace("તારીખ", "date")
+            .replace("હિસાબ બતાવ", "total kharcha").replace("પૈસા લખ", "kharcha likh")
+            .replace("ચાલુ કર", "on").replace("બંધ કર", "off")
+        val lowerGuj = gujGoal.lowercase()
+
+        // 1-Tap WhatsApp / Cloud Backup Share ("Cloud backup bhej" / "Hisab share kar")
+        if (lowerGuj.contains("cloud backup") || lowerGuj.contains("hisab share") || lowerGuj.contains("backup bhej")) {
+            val backupTxt = "=== LALA AI PRO CLOUD BACKUP ===\n" +
+                "Total Expense: Rs. " + prefs.getInt("total_expense", 0) + "\n" +
+                "Daily Budget: Rs. " + prefs.getInt("daily_budget", 0) + "\n" +
+                "Shop Stock: " + prefs.getInt("shop_stock", 0) + " units\n" +
+                "Memory: " + (prefs.getString("user_memory", "None") ?: "None")
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, "Lala AI Pro Backup")
+                putExtra(Intent.EXTRA_TEXT, backupTxt)
+            }
+            safeStart(context, Intent.createChooser(shareIntent, "Save Backup to WhatsApp / Drive"))
+            VoiceSpeaker.speak(context, "Ji sir, cloud backup share karne ke liye khol diya hai.")
+            onUpdate("☁️ Cloud Backup Ready")
+            return
+        }
+
         val lower = cleanGoal.lowercase()
         val srv = AgentAccessibilityService.instance
         val prefs = context.getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
