@@ -1056,6 +1056,6 @@ object AgentBrain {
         val code = c.responseCode
         val res = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
         if (code !in 200..299) throw Exception("HTTP $code: $res")
-        return extJson(JSONObject(res).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text"))
+        val cands = JSONObject(res).optJSONArray("candidates"); if (cands == null || cands.length() == 0) throw Exception("Blocked by AI safety filter"); return extJson(cands.getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text"))
     }
 }

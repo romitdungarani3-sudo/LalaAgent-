@@ -111,10 +111,14 @@ class AgentAccessibilityService : AccessibilityService() {
         dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(p, 0, 260)).build(), null, null)
     }
 
-    fun scrollDown() = swipe(500f, 1500f, 500f, 500f)
-    fun scrollUp() = swipe(500f, 500f, 500f, 1500f)
-    fun swipeLeft() = swipe(900f, 1000f, 150f, 1000f)
-    fun swipeRight() = swipe(150f, 1000f, 900f, 1000f)
+
+    private fun screenW(): Float = resources.displayMetrics.widthPixels.toFloat()
+    private fun screenH(): Float = resources.displayMetrics.heightPixels.toFloat()
+
+    fun scrollDown() = swipe(screenW() * 0.5f, screenH() * 0.78f, screenW() * 0.5f, screenH() * 0.25f)
+    fun scrollUp() = swipe(screenW() * 0.5f, screenH() * 0.25f, screenW() * 0.5f, screenH() * 0.78f)
+    fun swipeLeft() = swipe(screenW() * 0.85f, screenH() * 0.5f, screenW() * 0.15f, screenH() * 0.5f)
+    fun swipeRight() = swipe(screenW() * 0.15f, screenH() * 0.5f, screenW() * 0.85f, screenH() * 0.5f)
     fun goHome() = performGlobalAction(GLOBAL_ACTION_HOME)
     fun goBack() = performGlobalAction(GLOBAL_ACTION_BACK)
     fun openRecents() = performGlobalAction(GLOBAL_ACTION_RECENTS)
