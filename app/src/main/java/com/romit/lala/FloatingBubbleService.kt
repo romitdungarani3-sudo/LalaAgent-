@@ -97,7 +97,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
     private fun startForegroundNotification() {
         if (Build.VERSION.SDK_INT >= 26) getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("lala_ai", "Lala AI", NotificationManager.IMPORTANCE_LOW))
         val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        try { startForeground(1001, NotificationCompat.Builder(this, "lala_ai").setContentTitle("Lala AI Pro Active").setSmallIcon(R.drawable.ic_lala_launcher).setContentIntent(pi).setOngoing(true).build()) } catch (_: Exception) {}
+        try { val n1 = NotificationCompat.Builder(this, "lala_ai").setContentTitle("Lala AI Pro Active").setSmallIcon(R.drawable.ic_lala_launcher).setContentIntent(pi).setOngoing(true).build(); if (Build.VERSION.SDK_INT >= 30) startForeground(1001, n1, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) else startForeground(1001, n1) } catch (_: Exception) {}
     }
     private fun scheduleAutoDock() { mainHandler.removeCallbacks(autoDockRunnable); if (!isActiveCommandMode) mainHandler.postDelayed(autoDockRunnable, 3000) }
     private fun dockToEdge() { if (isActiveCommandMode || isDocked) return; isDocked = true; anim?.cancel(); card.visibility = View.GONE; val dp = getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).getInt("bubble_size", 58); bubbleParams.x = -(dp * resources.displayMetrics.density * 0.48f).toInt(); flContainer.alpha = 0.55f; try { wm.updateViewLayout(bv, bubbleParams) } catch (_: Exception) {} }

@@ -30,7 +30,7 @@ class AirGestureService : Service(), LifecycleOwner {
     override fun onCreate() {
         super.onCreate(); lifecycleRegistry.currentState = Lifecycle.State.CREATED
         if (Build.VERSION.SDK_INT >= 26) getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("lala_air", "Air Gesture", NotificationManager.IMPORTANCE_LOW))
-        try { startForeground(1002, NotificationCompat.Builder(this, "lala_air").setContentTitle("Lala 7-Gesture AI").setSmallIcon(R.drawable.ic_lala_launcher).build()) } catch (_: Exception) {}
+        try { val n2 = NotificationCompat.Builder(this, "lala_air").setContentTitle("Lala 7-Gesture AI").setSmallIcon(R.drawable.ic_lala_launcher).build(); if (Build.VERSION.SDK_INT >= 30) startForeground(1002, n2, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA) else startForeground(1002, n2) } catch (_: Exception) {}
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val mf = File(filesDir, "gesture_recognizer.task")

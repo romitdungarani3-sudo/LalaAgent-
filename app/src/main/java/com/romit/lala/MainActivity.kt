@@ -36,7 +36,7 @@ class MainActivity : AppCompatActivity() {
         tvLog = findViewById(R.id.tvLog); tvLog.movementMethod = ScrollingMovementMethod(); tvLog.setTextIsSelectable(true)
         val etApiKey = findViewById<EditText>(R.id.etApiKey); val prefs = getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
         etApiKey.setText(prefs.getString("user_memory", ""))
-        val swWakeWord = findViewById<Switch>(R.id.swWakeWord); swWakeWord.isChecked = prefs.getBoolean("wake_word_on", false)
+        val swWakeWord = findViewById<androidx.appcompat.widget.SwitchCompat>(R.id.swWakeWord); swWakeWord.isChecked = prefs.getBoolean("wake_word_on", false)
         swWakeWord.setOnCheckedChangeListener { _, isChecked -> FloatingBubbleService.toggleWakeWord(isChecked) }
         findViewById<Button>(R.id.btnSetMasterCode).setOnClickListener {
             val code = findViewById<EditText>(R.id.etMasterCode).text.toString().trim()
