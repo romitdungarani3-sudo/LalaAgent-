@@ -34,7 +34,7 @@ object AgentBrain {
     private var activeJob: Job? = null
     private val blocked = listOf("com.google.android.apps.nbu.paisa.user", "com.phonepe.app", "net.one97.paytm", "in.org.npci.upiapp", "in.gov.uidai.mAadhaarPlus", "com.mobikwik_new")
 
-    fun executeGoal(context: Context, goal: String, onUpdate: (String) -> Unit) {
+    fun executeGoal(context: Context, goal: String, onUpdate: (String) -> Unit, depth: Int = 0) {
         VoiceSpeaker.init(context)
         val cleanGoal = goal.trim().take(600)
         val lower = cleanGoal.lowercase()
@@ -1429,5 +1429,5 @@ object AgentBrain {
             if (cands == null || cands.length() == 0) throw Exception("Blocked by AI safety")
             return extJson(cands.getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text"))
         } finally { c.disconnect() }
-    }
-}
+    
+
