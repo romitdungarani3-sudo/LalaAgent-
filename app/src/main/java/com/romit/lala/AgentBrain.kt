@@ -226,7 +226,6 @@ object AgentBrain {
             val ans = when (calcM.groupValues[2]) { "+" -> a + b; "-" -> a - b; "*" -> a * b; "/" -> if (b != 0.0) a / b else 0.0; else -> 0.0 }
             VoiceSpeaker.speak(context, "Jawab $ans hai."); onUpdate("Done: $ans"); return
         }
-EOF 
         if (lower.contains("daily briefing") || lower.contains("aaj ka report")) {
             val pct = (context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
             val d = SimpleDateFormat("dd MMMM, hh:mm a", Locale.ENGLISH).format(Date())
@@ -343,7 +342,6 @@ EOF
             safeStart(context, Intent(AlarmClock.ACTION_SET_ALARM).apply { putExtra(AlarmClock.EXTRA_HOUR, hr); putExtra(AlarmClock.EXTRA_MINUTES, 0) })
             VoiceSpeaker.speak(context, "$hr baje ka alarm khol diya."); onUpdate("⏰ Alarm $hr"); return
         }
-EOF 
         if (lower.contains("whatsapp") && (lower.contains("bhej") || lower.contains("send") || lower.contains("msg"))) {
             val cleaned = cleanGoal.replace(Regex("whatsapp|par|pe|ko|message|msg|bhejo|bhej|send|karo|kar", RegexOption.IGNORE_CASE), " ").trim().replace(Regex("\\s+"), " ")
             val words = cleaned.split(" ")
@@ -554,5 +552,5 @@ EOF
             if (cands == null || cands.length() == 0) throw Exception("Blocked by AI safety")
             return extJson(cands.getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text"))
         } finally { c.disconnect() }
-    }
-}
+    
+
