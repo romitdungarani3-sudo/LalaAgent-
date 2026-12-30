@@ -87,6 +87,37 @@ object AgentBrain {
 
 
 
+
+        // Infinite Skill Engine: Any Expert Persona & Universal Deep Search
+        if (lower.contains("expert ban") || lower.contains("specialist ban")) {
+            val role = goal.replace(Regex("expert ban ja|expert ban|specialist ban", RegexOption.IGNORE_CASE), "").trim()
+            prefs.edit().putString("voice_persona", "EXPERT: $role").apply()
+            VoiceSpeaker.speak(context, "Ji sir, ab main $role expert ban gaya hoon. Sawal puchhiye!")
+            onUpdate("🎓 Expert Mode: $role")
+            return
+        }
+        if (lower.contains("wikipedia")) {
+            val q = goal.replace(Regex("wikipedia|par|search|karo|kar", RegexOption.IGNORE_CASE), "").trim()
+            searchUrl(context, "https://en.m.wikipedia.org/wiki/" + URLEncoder.encode(q, "UTF-8"), null)
+            VoiceSpeaker.speak(context, "Ji sir, Wikipedia par $q khol raha hoon.")
+            onUpdate("📚 Wiki: $q")
+            return
+        }
+        if (lower.contains("amazon")) {
+            val q = goal.replace(Regex("amazon|par|search|karo|kar|rate|dekho", RegexOption.IGNORE_CASE), "").trim()
+            searchUrl(context, "https://www.amazon.in/s?k=" + URLEncoder.encode(q, "UTF-8"), null)
+            VoiceSpeaker.speak(context, "Ji sir, Amazon par $q dikha raha hoon.")
+            onUpdate("🛒 Amazon: $q")
+            return
+        }
+        if (lower.contains("flipkart")) {
+            val q = goal.replace(Regex("flipkart|par|search|karo|kar|rate|dekho", RegexOption.IGNORE_CASE), "").trim()
+            searchUrl(context, "https://www.flipkart.com/search?q=" + URLEncoder.encode(q, "UTF-8"), null)
+            VoiceSpeaker.speak(context, "Ji sir, Flipkart par $q dikha raha hoon.")
+            onUpdate("🛍️ Flipkart: $q")
+            return
+        }
+
         // === 50 NEW PRO FEATURES (A, B, C, D, E) ===
 
         // E1. Custom User Alias / Secret Shortcut Execution & Creation
