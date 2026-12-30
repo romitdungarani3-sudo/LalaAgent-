@@ -321,8 +321,8 @@ object AgentBrain {
         return false
     }
     private fun extJson(t: String): JSONObject {
-        val a = t.indexOf("{"); val b = t.lastIndexOf("}")
-        if (a != -1 && b > a) return JSONObject(t.substring(a, b + 1).replace("\n", " ").replace("\r", " ").replace(Regex(",\\s*}"), "}"))
+        val a = t.indexOf(123.toChar()); val b = t.lastIndexOf(125.toChar())
+        if (a != -1 && b > a) return JSONObject(t.substring(a, b + 1).replace("\n", " ").replace("\r", " "))
         throw Exception("Bad JSON")
     }
     private fun callGem(k: String, pr: String): JSONObject {
@@ -337,9 +337,10 @@ object AgentBrain {
             if (code !in 200..299) throw Exception("HTTP $code")
             val cands = JSONObject(res).optJSONArray("candidates")
             if (cands == null || cands.length() == 0) throw Exception("Safety block")
-            return extJson(cands.getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text"))
-        } finally { c.disconnect()
+            val txt = cands.getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
+            return extJson(txt)
+        } finally {
+            c.disconnect()
         }
     }
-}
 }
