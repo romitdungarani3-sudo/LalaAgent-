@@ -11,19 +11,19 @@ class VoiceBridgeActivity : Activity() {
         window.setBackgroundDrawableResource(android.R.color.transparent)
         sr = SpeechRecognizer.createSpeechRecognizer(this).apply {
             setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(b: Bundle?) { FloatingBubbleService.updateCard("🎙️ Bolo sir...") }
+                override fun onReadyForSpeech(b: Bundle?) { FloatingBubbleService.updateCard("🎙️ Bolo bhai...") }
                 override fun onBeginningOfSpeech() {}
                 override fun onRmsChanged(f: Float) {}
                 override fun onBufferReceived(b: ByteArray?) {}
                 override fun onEndOfSpeech() { FloatingBubbleService.updateCard("⏳ Thinking...") }
-                override fun onError(e: Int) { FloatingBubbleService.updateCard(""); finish() }
+                override fun onError(e: Int) { FloatingBubbleService.updateCard(""); finishAndRemoveTask() }
                 override fun onResults(r: Bundle?) {
                     val cmd = r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim() ?: ""
                     if (cmd.isNotEmpty()) {
                         FloatingBubbleService.updateCard(cmd)
                         AgentBrain.executeGoal(applicationContext, cmd, { st -> FloatingBubbleService.updateCard(st) })
                     } else FloatingBubbleService.updateCard("")
-                    finish()
+                    finishAndRemoveTask()
                 }
                 override fun onPartialResults(b: Bundle?) {
                     val p = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
@@ -37,7 +37,7 @@ class VoiceBridgeActivity : Activity() {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
         }
-        try { sr?.startListening(i) } catch (_: Exception) { finish() }
+        try { sr?.startListening(i) } catch (_: Exception) { finishAndRemoveTask() }
     }
     override fun onDestroy() { super.onDestroy(); try { sr?.destroy() } catch (_: Exception) {} }
 }

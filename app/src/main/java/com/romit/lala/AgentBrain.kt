@@ -29,8 +29,8 @@ object AgentBrain {
         val prefs = context.getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
         prefs.edit().putInt("cmd_count", prefs.getInt("cmd_count", 0) + 1).apply()
 
-        if (depth == 0 && Regex("\\b(aur|ane|pachi|phir|then|sathosath)\\b", RegexOption.IGNORE_CASE).containsMatchIn(cleanGoal)) {
-            val parts = cleanGoal.split(Regex("\\s+(?:aur|ane|pachi|phir|then|sathosath)\\s+", RegexOption.IGNORE_CASE)).map { it.trim() }.filter { it.length > 2 }
+        if (depth == 0 && Regex("\\b(aur|ane|on a|pachi|phir|then|sathosath)\\b", RegexOption.IGNORE_CASE).containsMatchIn(cleanGoal)) {
+            val parts = cleanGoal.split(Regex("\\s+(?:aur|ane|on a|pachi|phir|then|sathosath)\\s+", RegexOption.IGNORE_CASE)).map { it.trim() }.filter { it.length > 2 }
             if (parts.size >= 2) {
                 parts.take(5).forEachIndexed { idx, stepCmd ->
                     Handler(Looper.getMainLooper()).postDelayed({ executeGoal(context, stepCmd, onUpdate, 1) }, idx * 2400L)
@@ -63,6 +63,16 @@ object AgentBrain {
 
         // === v37.0: CONTEXT-AWARE IN-APP SEARCH, VIDEO PAUSE/PLAY & MINUTE SEEK (BHAGAV) ===
         val curPkg = srv?.getCurrentPackage() ?: ""
+        // === INSTANT OFFLINE APP LAUNCHERS (0.1s, NO INTERNET NEEDED) ===
+        if (lower.contains("youtube") && !lower.contains("search") && !lower.contains("sarch")) {
+            val yt = context.packageManager.getLaunchIntentForPackage("com.google.android.youtube")
+            if (yt != null) { safeStart(context, yt); VoiceSpeaker.speak(context, "Ha bhai, YouTube kholi didhu!"); onUpdate("▶️ YouTube"); return }
+        }
+        if (lower.contains("whatsapp") && !lower.contains("bhej") && !lower.contains("send") && !lower.contains("msg") && !lower.contains("screenshot")) {
+            val wa = context.packageManager.getLaunchIntentForPackage("com.whatsapp") ?: context.packageManager.getLaunchIntentForPackage("com.whatsapp.w4b")
+            if (wa != null) { safeStart(context, wa); VoiceSpeaker.speak(context, "Le dost, WhatsApp khuli gayu!"); onUpdate("💬 WhatsApp"); return }
+        }
+
 
         // 1. Video Stop / Pause / Play ("stop kar", "pause", "roko", "play kar", "chalu kar")
         if (lower == "stop" || lower.contains("stop kar") || lower.contains("pause") || lower.contains("roko") || lower == "play" || lower.contains("play kar")) {
@@ -413,9 +423,7 @@ object AgentBrain {
         val c = (URL("https://text.pollinations.ai/openai").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             setRequestProperty("Content-Type", "application/json")
-            connectTimeout = 9000
-            readTimeout = 9000
-            doOutput = true
+            connectTimeout = 9000; readTimeout = 9000; doOutput = true
         }
         try {
             val msg = JSONObject().put("role", "user").put("content", pr.take(1800))
@@ -426,8 +434,6 @@ object AgentBrain {
             if (code !in 200..299) throw Exception("FreeLLM HTTP $code")
             val txt = JSONObject(res).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
             return extJson(txt)
-        } finally {
-            c.disconnect()
-        }
+        } finally { c.disconnect() }
     }
 }
