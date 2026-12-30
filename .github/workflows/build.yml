@@ -36,6 +36,8 @@ jobs:
 
       - name: Setup Gradle with Smart Cache
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
       - name: Build Debug APK Fast
         run: gradle assembleDebug --build-cache --no-daemon
