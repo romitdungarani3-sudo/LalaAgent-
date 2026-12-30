@@ -22,7 +22,15 @@ object AgentBrain {
     fun executeGoal(context: Context, goal: String, onUpdate: (String) -> Unit, depth: Int = 0) {
         if (depth > 3) return
         VoiceSpeaker.init(context)
-        val cleanGoal = goal.trim().take(600)
+        val cleanGoal = goal.trim().take(600).replace(Regex("(?<=[0-9]),(?=[0-9])"), "")
+        if (depth == 0 && (cleanGoal.lowercase().contains(" aur ") || cleanGoal.lowercase().contains(" then "))) {
+            val parts = cleanGoal.split(Regex("\\s+aur\\s+|\\s+then\\s+", RegexOption.IGNORE_CASE), limit = 2)
+            if (parts.size == 2 && parts[0].trim().length > 2 && parts[1].trim().length > 2) {
+                executeGoal(context, parts[0].trim(), onUpdate, 1)
+                Handler(Looper.getMainLooper()).postDelayed({ executeGoal(context, parts[1].trim(), onUpdate, 1) }, 1400L)
+                return
+            }
+        }
         // === v32.0: GUJARATI DIALECT MAPPER & WHATSAPP CLOUD BACKUP ===
         val gujGoal = cleanGoal
             .replace("ફોન લગાવ", "call").replace("ફોન કર", "call")

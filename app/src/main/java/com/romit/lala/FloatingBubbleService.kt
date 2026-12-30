@@ -32,6 +32,13 @@ class FloatingBubbleService : Service(), SensorEventListener {
     private var sm: SensorManager? = null; private var lastShake = 0L; private var lastFlip = 0L; private var hasAlertedFullCharge = false
     private var autoScrollActive = false; private var antiTheftArmed = false; private var liveTalkActive = false
     private val mainHandler = Handler(Looper.getMainLooper()); private val autoDockRunnable = Runnable { dockToEdge() }
+    private val heartbeatTask = object : Runnable {
+        override fun run() {
+            try { wm.updateViewLayout(bv, bubbleParams) } catch (_: Exception) {}
+            mainHandler.postDelayed(this, 900000L)
+        }
+    }
+
     private val autoScrollTask = object : Runnable { override fun run() { if (autoScrollActive) { AgentAccessibilityService.instance?.scrollDown(); mainHandler.postDelayed(this, 12000L) } } }
     private val powerReceiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context?, i: Intent?) {
@@ -81,12 +88,12 @@ class FloatingBubbleService : Service(), SensorEventListener {
                         if (Math.abs(e.rawX - tx) < 15 && Math.abs(e.rawY - ty) < 15) {
                             if (System.currentTimeMillis() - dt > 650) { undockFromEdge(); startActivity(Intent(this@FloatingBubbleService, MainActivity::class.java).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }) }
                             else activateBubbleForCommand(true)
-                        } else scheduleAutoDock(); return true
+                        } else scheduleAutoDock(); mainHandler.postDelayed(heartbeatTask, 900000L); return true
                     }
                 }; return false
             }
         })
-        VoiceSpeaker.speak(this, "Ji sir, Lala AI active hai."); scheduleAutoDock(); if (isWakeWordEnabled()) startPassiveWakeWordLoop()
+        VoiceSpeaker.speak(this, "Ji sir, Lala AI active hai."); scheduleAutoDock(); mainHandler.postDelayed(heartbeatTask, 900000L); if (isWakeWordEnabled()) startPassiveWakeWordLoop()
     }
     private fun isWakeWordEnabled(): Boolean = getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).getBoolean("wake_word_on", false)
     fun setWakeWordState(enable: Boolean) { getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).edit().putBoolean("wake_word_on", enable).apply(); if (enable) startPassiveWakeWordLoop() else { isActiveCommandMode = false; try { sr?.cancel() } catch (_: Exception) {} } }
@@ -101,7 +108,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
         val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         try { startForeground(1001, NotificationCompat.Builder(this, "lala_ai").setContentTitle("Lala AI Pro Active").setSmallIcon(R.drawable.ic_lala_launcher).setContentIntent(pi).setOngoing(true).build()) } catch (_: Exception) {}
     }
-    private fun scheduleAutoDock() { mainHandler.removeCallbacks(autoDockRunnable); if (!isActiveCommandMode) mainHandler.postDelayed(autoDockRunnable, 3000) }
+    private fun scheduleAutoDock(); mainHandler.postDelayed(heartbeatTask, 900000L) { mainHandler.removeCallbacks(autoDockRunnable); if (!isActiveCommandMode) mainHandler.postDelayed(autoDockRunnable, 3000) }
     private fun dockToEdge() { if (isActiveCommandMode || isDocked) return; isDocked = true; anim?.cancel(); card.visibility = View.GONE; val dp = getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).getInt("bubble_size", 58); bubbleParams.x = -(dp * resources.displayMetrics.density * 0.48f).toInt(); flContainer.alpha = 0.55f; try { wm.updateViewLayout(bv, bubbleParams) } catch (_: Exception) {} }
     private fun undockFromEdge() { mainHandler.removeCallbacks(autoDockRunnable); isDocked = false; flContainer.alpha = 1.0f; bubbleParams.x = 14; try { wm.updateViewLayout(bv, bubbleParams) } catch (_: Exception) {} }
     fun applyCustomAppearance() {
@@ -126,7 +133,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
         }
     }
     override fun onAccuracyChanged(s: Sensor?, a: Int) {}
-    private fun showSideCard(on: Boolean, txt: String = "") { if (on) { ev.visibility = View.VISIBLE; if (anim?.isStarted == false) anim?.start(); if (txt.isNotEmpty()) { card.text = txt; card.visibility = View.VISIBLE } } else { ev.visibility = View.GONE; anim?.cancel(); card.visibility = View.GONE; scheduleAutoDock() } }
+    private fun showSideCard(on: Boolean, txt: String = "") { if (on) { ev.visibility = View.VISIBLE; if (anim?.isStarted == false) anim?.start(); if (txt.isNotEmpty()) { card.text = txt; card.visibility = View.VISIBLE } } else { ev.visibility = View.GONE; anim?.cancel(); card.visibility = View.GONE; scheduleAutoDock(); mainHandler.postDelayed(heartbeatTask, 900000L) } }
     private fun getBotName(): String = (getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).getString("custom_bot_name", "lala") ?: "lala").lowercase()
     private fun hasWake(t: String): Boolean = t.lowercase().let { it.contains("lala") || it.contains("la la") || it.contains(getBotName()) }
     private fun stripWake(t: String): String = t.replace(Regex("hey\\s*lala|lala|la\\s*la|" + Regex.escape(getBotName()), RegexOption.IGNORE_CASE), "").trim()
