@@ -1445,5 +1445,4 @@ object AgentBrain {
         } finally {
             c.disconnect()
         }
-    }
-}
+    

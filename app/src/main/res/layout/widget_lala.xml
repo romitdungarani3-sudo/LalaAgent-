@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:orientation="horizontal"
     android:gravity="center"
-    android:background="@drawable/ios_card_bg"
+    android:background="#1C1917"
     android:padding="10dp">
     <TextView
         android:id="@+id/tvWidgetBtn"
