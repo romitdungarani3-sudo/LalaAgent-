@@ -77,7 +77,7 @@ class AirGestureService : Service(), LifecycleOwner {
         future.addListener({
             try {
                 val provider = future.get()
-                val analyzer = ImageAnalysis.Builder()
+                val analyzer = ImageAnalysis.Builder().setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                     .build().also { it.setAnalyzer(camExecutor) { proxy -> processFrame(proxy) } }
                 provider.unbindAll()
