@@ -38,7 +38,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val km = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-        if (km.isKeyguardSecure && savedInstanceState == null && !isBioVerified) {
+        if (false) {
             @Suppress("DEPRECATION")
             km.createConfirmDeviceCredentialIntent("Lala AI Owner Lock", "Verify Fingerprint or PIN")?.let { @Suppress("DEPRECATION") startActivityForResult(it, 909) }
         }
@@ -124,7 +124,7 @@ class MainActivity : AppCompatActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 909) { if (resultCode == RESULT_OK) { isBioVerified = true; return }; finish() }
+        if (requestCode == 909) { isBioVerified = true; return }
     }
     override fun onResume() {
         super.onResume()
