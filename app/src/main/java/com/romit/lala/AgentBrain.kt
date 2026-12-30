@@ -568,7 +568,7 @@ object AgentBrain {
             lower.startsWith("soch samajh ke")) {
             val key = (prefs.getString("api_key", "") ?: "").trim()
             if (key.isEmpty()) { onUpdate("Error: Save Gemini Key"); return }
-            val mem = (prefs.getString("user_memory", "none") ?: "none").takeLast(1200)
+            val mem = (prefs.getString("user_memory", "none") ?: "none").takeLast(1200).replace("\"", " ")
             val persona = prefs.getString("voice_persona", "JARVIS") ?: "JARVIS"
             VoiceSpeaker.speak(context, "Ji sir, soch raha hoon.")
             onUpdate("🧠 Super AI Thinking...")
@@ -1037,7 +1037,7 @@ object AgentBrain {
                 else { num = findContactNumber(context, contact) }
                 if (num.isNotEmpty()) {
                     val cleanNum = num.replace(Regex("[^0-9]"), "")
-                    val finalNum = if (cleanNum.length == 10) "91$cleanNum" else cleanNum
+                    val finalNum = when { cleanNum.length == 10 && cleanNum.startsWith("0") -> "233" + cleanNum.drop(1); cleanNum.length == 10 -> "91$cleanNum"; else -> cleanNum }
                     VoiceSpeaker.speak(context, "Ji sir, WhatsApp par $contact ko message bhej raha hoon.")
                     val u = Uri.parse("https://wa.me/$finalNum?text=" + URLEncoder.encode(msg, "UTF-8"))
                     safeStart(context, Intent(Intent.ACTION_VIEW, u).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); apply { if (context.packageManager.getLaunchIntentForPackage("com.whatsapp") != null) setPackage("com.whatsapp") } })
@@ -1178,7 +1178,7 @@ object AgentBrain {
                 val pkg = s.getCurrentPackage()
                 if (blocked.any { pkg.contains(it, true) }) { withContext(Dispatchers.Main) { onUpdate("Safety Lock") }; break }
                 val scr = s.getScreenElements()
-                val mem = (prefs.getString("user_memory", "none") ?: "none").takeLast(1200)
+                val mem = (prefs.getString("user_memory", "none") ?: "none").takeLast(1200).replace("\"", " ")
                 val ref = if (step > 1 && scr == prevScreen) "WARNING: Previous action ($lastAction) failed! Self-correct with CLICK_XY." else "OK"
                 val prompt = "Chinese Mobile-Agent-v2 Agent. Persona: ${prefs.getString("voice_persona", "JARVIS")}. Memory: $mem. Note: $workingNote. Goal: $goal. App: $pkg. Reflector: $ref. Screen: $scr. Reply raw JSON: {\"action\":\"OPEN_APP|CLICK|CLICK_XY|TYPE|SAVE_DATA|PASTE_DATA|SCROLL|BACK|HOME|DONE\",\"value\":\"target\",\"say\":\"Ji sir...\"}"
                 try {
@@ -1294,7 +1294,7 @@ object AgentBrain {
 
     private fun callGem(k: String, pr: String): JSONObject {
         val c = (URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + k).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"; setRequestProperty("Content-Type", "application/json"); connectTimeout = 5000; readTimeout = 5000; doOutput = true
+            requestMethod = "POST"; setRequestProperty("Content-Type", "application/json"); connectTimeout = 8000; readTimeout = 8000; doOutput = true
         }
         try {
             val cfg = JSONObject().put("temperature", 0.1).put("maxOutputTokens", 140).put("thinkingConfig", JSONObject().put("thinkingBudget", 0))

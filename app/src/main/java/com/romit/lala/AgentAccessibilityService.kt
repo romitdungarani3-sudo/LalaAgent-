@@ -78,7 +78,7 @@ class AgentAccessibilityService : AccessibilityService() {
     }
 
     fun tapXY(x: Float, y: Float) {
-        if (x <= 0f || y <= 60f) return
+        if (x <= 0f || y <= 60f || x > screenW() || y > screenH()) return
         FloatingBubbleService.moveCursorTo(x, y)
         val p = Path().apply { moveTo(x, y) }
         dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(p, 0, 80)).build(), null, null)

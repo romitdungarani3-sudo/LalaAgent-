@@ -13,7 +13,7 @@ object VoiceSpeaker {
         if (tts != null) return
         tts = TextToSpeech(ctx.applicationContext) { st ->
             if (st == TextToSpeech.SUCCESS) {
-                tts?.setLanguage(Locale("hi", "IN"))
+                val res = tts?.setLanguage(Locale("hi", "IN")); if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) tts?.setLanguage(Locale.ENGLISH)
                 val p = ctx.getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
                 tts?.setPitch(p.getFloat("tts_pitch", 1.0f))
                 tts?.setSpeechRate(p.getFloat("tts_rate", 1.08f))
