@@ -95,6 +95,100 @@ object AgentBrain {
 
 
 
+
+        // === 8 NEW PRACTICAL FEATURES (v25.0 — 220+ Features) ===
+
+        // 1. Udhar Khata Book ("Adarsh ko 2000 udhar diye" / "Adarsh ka udhar bata")
+        if (lower.contains("udhar")) {
+            val amt = Regex("[0-9]+").find(lower)?.value?.toIntOrNull() ?: 0
+            val person = cleanGoal.replace(Regex("ko|ka|ke|udhar|diye|diya|liye|bata|hisab|[0-9]+", RegexOption.IGNORE_CASE), " ").trim().replace(Regex("\\s+"), " ").lowercase()
+            if (person.isNotEmpty()) {
+                var curBal = prefs.getInt("udhar_$person", 0)
+                if (amt > 0) {
+                    curBal = if (lower.contains("liye") || lower.contains("jama")) (curBal - amt).coerceAtLeast(0) else curBal + amt
+                    prefs.edit().putInt("udhar_$person", curBal).apply()
+                    VoiceSpeaker.speak(context, "Ji sir, $person ke khate mein $amt rupaye update kar diye. Ab total $curBal rupaye baki hain.")
+                    onUpdate("📒 $person Udhar: ₹$curBal")
+                } else {
+                    VoiceSpeaker.speak(context, "Sir, $person ke khate mein kul $curBal rupaye udhar likhe hain.")
+                    onUpdate("📒 $person: ₹$curBal")
+                }
+                return
+            }
+        }
+
+        // 2. Car Parking & Lost Item Memory ("Gaadi ... par park ki" / "Chabi ... rakhi hai" / "Kahan rakhi hai")
+        if (lower.contains("park ki") || lower.contains("rakhi hai") || lower.contains("rakha hai")) {
+            if (lower.contains("kahan")) {
+                val loc = prefs.getString("last_item_loc", "Abhi koi location save nahi ki hai sir.") ?: ""
+                VoiceSpeaker.speak(context, "Sir, aapne bataya tha: $loc")
+                onUpdate("📍 $loc")
+            } else {
+                prefs.edit().putString("last_item_loc", cleanGoal).apply()
+                VoiceSpeaker.speak(context, "Ji sir, yaad rakh liya: $cleanGoal")
+                onUpdate("📍 Saved: $cleanGoal")
+            }
+            return
+        }
+
+        // 3. Grocery & Shopping List ("Shopping list mein ... jod" / "Shopping list padh" / "Shopping list clear")
+        if (lower.contains("shopping list")) {
+            if (lower.contains("clear") || lower.contains("saaf")) {
+                prefs.edit().remove("shopping_list").apply()
+                VoiceSpeaker.speak(context, "Shopping list clear kar di sir."); onUpdate("🛒 List Cleared"); return
+            }
+            if (lower.contains("padh") || lower.contains("bata")) {
+                val list = prefs.getString("shopping_list", "Shopping list abhi khali hai sir.") ?: ""
+                VoiceSpeaker.speak(context, list); onUpdate("🛒 $list"); return
+            }
+            val item = cleanGoal.replace(Regex("shopping list|mein|jod|add|likh", RegexOption.IGNORE_CASE), "").trim()
+            if (item.isNotEmpty()) {
+                val oldL = prefs.getString("shopping_list", "") ?: ""
+                prefs.edit().putString("shopping_list", if (oldL.isEmpty()) item else "$oldL, $item").apply()
+                VoiceSpeaker.speak(context, "$item shopping list mein jod diya sir."); onUpdate("🛒 Added: $item"); return
+            }
+        }
+
+        // 4. Copied Article AI Summarizer ("Short mein samjha" / "Clipboard summary")
+        if (lower.contains("short mein samjha") || lower.contains("clipboard summary")) {
+            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            val clipTxt = cm.primaryClip?.getItemAt(0)?.text?.toString() ?: ""
+            val key = (prefs.getString("api_key", "") ?: "").trim()
+            if (clipTxt.isNotEmpty() && key.isNotEmpty()) {
+                CoroutineScope(Dispatchers.IO).launch {
+                    try {
+                        val res = callGem(key, "Summarize this copied text in 3 short Hinglish lines: ${clipTxt.take(1200)}. Reply raw JSON: {\"action\":\"DONE\",\"value\":\"ok\",\"say\":\"summary\"}")
+                        val sum = res.optString("say", "Summary ready.")
+                        withContext(Dispatchers.Main) { VoiceSpeaker.speak(context, sum); onUpdate("📰 $sum") }
+                    } catch (_: Exception) {}
+                }
+                return
+            }
+        }
+
+        // 5. Night Reading Mode & Birthday Saver & Math Challenge
+        if (lower.contains("night reading")) {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, 2, 0)
+            safeStart(context, Intent(Settings.ACTION_DISPLAY_SETTINGS))
+            VoiceSpeaker.speak(context, "Night reading mode sir! Display settings khol di hain."); onUpdate("🌙 Night Mode"); return
+        }
+        if (lower.contains("birthday")) {
+            if (lower.contains("kab")) {
+                val b = prefs.getString("user_birthday", "Abhi birthday save nahi hai sir.") ?: ""
+                VoiceSpeaker.speak(context, b); onUpdate("🎂 $b")
+            } else {
+                prefs.edit().putString("user_birthday", cleanGoal).apply()
+                VoiceSpeaker.speak(context, "Ji sir, birthday date yaad rakh li hai."); onUpdate("🎂 Birthday Saved")
+            }
+            return
+        }
+        if (lower.contains("math challenge")) {
+            val a = (12..49).random(); val b = (11..39).random()
+            VoiceSpeaker.speak(context, "Wake up challenge sir! Bataiye $a plus $b kitna hota hai?")
+            onUpdate("🧮 Solve: $a + $b = ?"); return
+        }
+
         // === 8 NEW PRACTICAL FEATURES (v24.0 — 212+ Features) ===
 
         // 1. Live World Clock ("India mein kya time hua" / "Dubai time" / "Ghana time")
