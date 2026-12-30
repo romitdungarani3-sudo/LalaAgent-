@@ -196,6 +196,21 @@ object AgentBrain {
             }
         }
 
+        // === v42.0: INSTANT 1-WORD UI ACTION BUTTONS (NEXT, SUBMIT, ALLOW, CONFIRM, SKIP) ===
+        if (srv != null && lower in listOf("next", "aage", "submit", "allow", "confirm", "skip", "ok", "done")) {
+            val targetBtn = when (lower) {
+                "aage", "next" -> "Next"
+                "submit" -> "Submit"
+                "allow" -> "Allow"
+                "confirm" -> "Confirm"
+                "skip" -> "Skip"
+                else -> "OK"
+            }
+            srv.clickByText(targetBtn)
+            VoiceSpeaker.speak(context, "Done bhai!")
+            onUpdate("✅ Clicked $targetBtn"); return
+        }
+
         if (lower.contains("cloud backup") || lower.contains("hisab share") || lower.contains("backup bhej")) {
             val txt = "Lala AI Backup\nExpense: Rs." + prefs.getInt("total_expense", 0) + "\nBudget: Rs." + prefs.getInt("daily_budget", 0) + "\nStock: " + prefs.getInt("shop_stock", 0) + "\nMemory: " + (prefs.getString("user_memory", "None") ?: "None")
             safeStart(context, Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, txt) }, "Save Backup"))
