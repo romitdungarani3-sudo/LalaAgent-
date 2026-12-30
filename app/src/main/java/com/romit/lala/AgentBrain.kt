@@ -217,6 +217,14 @@ object AgentBrain {
             val q = cleanGoal.replace(Regex("google|par|search|sarch|karo|kar|batao|bata", RegexOption.IGNORE_CASE), "").trim()
             if (q.isNotEmpty()) { searchUri(context, Uri.Builder().scheme("https").authority("google.com").appendPath("search").appendQueryParameter("q", q).build(), null); onUpdate("🔍 $q"); return }
         }
+        if (lower.contains("whatsapp") && !lower.contains("bhej") && !lower.contains("send") && !lower.contains("msg")) {
+            val wa = context.packageManager.getLaunchIntentForPackage("com.whatsapp") ?: context.packageManager.getLaunchIntentForPackage("com.whatsapp.w4b")
+            if (wa != null) { safeStart(context, wa); VoiceSpeaker.speak(context, "WhatsApp khol raha hoon sir."); onUpdate("💬 WhatsApp Opened"); return }
+        }
+        if (lower.contains("gallery") || lower.contains("photo")) {
+            safeStart(context, Intent(Intent.ACTION_VIEW).apply { type = "image/*" }); VoiceSpeaker.speak(context, "Gallery khol raha hoon sir."); onUpdate("🖼️ Gallery Opened"); return
+        }
+
         if (lower.contains("camera") || lower.contains("selfie")) { safeStart(context, Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)); onUpdate("📷 Camera"); return }
         if (lower.contains("wifi")) { safeStart(context, Intent(Settings.ACTION_WIFI_SETTINGS)); onUpdate("📶 Wi-Fi"); return }
         if (lower.contains("open") || lower.contains("khol") || lower.contains("start") || lower.contains("sharu") || lower.contains("chalu")) { val app = cleanGoal.replace(Regex("open|kholo|khol|start|sharu|chalu|karo|kar|car", RegexOption.IGNORE_CASE), "").trim(); if (app.isNotEmpty() && openApp(context, app)) { onUpdate("🚀 $app"); return } }

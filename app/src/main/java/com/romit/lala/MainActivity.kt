@@ -74,8 +74,24 @@ class MainActivity : AppCompatActivity() {
             val svc = Intent(this, FloatingBubbleService::class.java); if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc) else startService(svc); moveTaskToBack(true)
         }
         findViewById<Button>(R.id.btnSpeak).setOnClickListener {
-            val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply { putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM); putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN") }
-            try { voiceLauncher.launch(i) } catch (_: Exception) {}
+            tvLog.text = "🎙️ Listening silently (No Google popup)..."
+            val sr = android.speech.SpeechRecognizer.createSpeechRecognizer(this)
+            sr.setRecognitionListener(object : android.speech.RecognitionListener {
+                override fun onReadyForSpeech(b: Bundle?) {}
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(f: Float) {}
+                override fun onBufferReceived(b: ByteArray?) {}
+                override fun onEndOfSpeech() { tvLog.text = "⏳ Thinking..." }
+                override fun onError(e: Int) { tvLog.text = "Tap again to speak"; sr.destroy() }
+                override fun onResults(r: Bundle?) {
+                    val spoken = r?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
+                    if (spoken.isNotEmpty()) { tvLog.text = "You: $spoken"; AgentBrain.executeGoal(this@MainActivity, spoken, { st -> runOnUiThread { tvLog.append("\n$st") } }) }
+                    sr.destroy()
+                }
+                override fun onPartialResults(b: Bundle?) {}
+                override fun onEvent(t: Int, b: Bundle?) {}
+            })
+            sr.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply { putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM); putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN") })
         }
         val perms = mutableListOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA, Manifest.permission.CALL_PHONE, Manifest.permission.READ_CONTACTS)
         if (Build.VERSION.SDK_INT >= 33) perms.add(Manifest.permission.POST_NOTIFICATIONS)
