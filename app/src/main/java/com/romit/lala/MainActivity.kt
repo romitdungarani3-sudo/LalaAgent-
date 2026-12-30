@@ -47,6 +47,14 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnStyle2).setOnClickListener { prefs.edit().putInt("bubble_style", 2).apply(); FloatingBubbleService.refreshAppearance() }
         findViewById<Button>(R.id.btnStyle3).setOnClickListener { prefs.edit().putInt("bubble_style", 3).apply(); FloatingBubbleService.refreshAppearance() }
         findViewById<Button>(R.id.btnStyle4).setOnClickListener { prefs.edit().putInt("bubble_style", 4).apply(); FloatingBubbleService.refreshAppearance() }
+        var airOn = false
+        findViewById<Button>(R.id.btnQuickAir).setOnClickListener { airOn = !airOn; AgentBrain.executeGoal(this, if (airOn) "air gesture on" else "air gesture off", { st -> runOnUiThread { tvLog.text = st } }) }
+        findViewById<Button>(R.id.btnQuickOppo).setOnClickListener { AgentBrain.executeGoal(this, "battery setting", { st -> runOnUiThread { tvLog.text = st } }) }
+        findViewById<Button>(R.id.btnQuickBackup).setOnClickListener { AgentBrain.executeGoal(this, "cloud backup", { st -> runOnUiThread { tvLog.text = st } }) }
+        findViewById<Button>(R.id.btnQuickYt).setOnClickListener { AgentBrain.executeGoal(this, "youtube open", { st -> runOnUiThread { tvLog.text = st } }) }
+        findViewById<Button>(R.id.btnQuickWa).setOnClickListener { AgentBrain.executeGoal(this, "whatsapp open", { st -> runOnUiThread { tvLog.text = st } }) }
+        findViewById<Button>(R.id.btnQuickBrief).setOnClickListener { AgentBrain.executeGoal(this, "daily briefing", { st -> runOnUiThread { tvLog.text = st } }) }
+
         findViewById<Button>(R.id.btnDownloadVoices).setOnClickListener { VoiceSpeaker.openVoiceDownloader(this) }
         findViewById<Button>(R.id.btnChooseVoice).setOnClickListener {
             val vList = VoiceSpeaker.getAllWorldVoices()
