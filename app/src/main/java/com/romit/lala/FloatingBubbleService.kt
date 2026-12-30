@@ -52,7 +52,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
     override fun onCreate() {
         super.onCreate(); instance = this; startForegroundNotification(); VoiceSpeaker.init(this)
-        try { registerReceiver(powerReceiver, IntentFilter().apply { addAction(Intent.ACTION_POWER_CONNECTED); addAction(Intent.ACTION_POWER_DISCONNECTED); addAction(Intent.ACTION_BATTERY_CHANGED); addAction(Intent.ACTION_BATTERY_LOW) }) } catch (_: Exception) {}
+        try { val f = IntentFilter().apply { addAction(Intent.ACTION_POWER_CONNECTED); addAction(Intent.ACTION_POWER_DISCONNECTED); addAction(Intent.ACTION_BATTERY_CHANGED); addAction(Intent.ACTION_BATTERY_LOW) }; if (Build.VERSION.SDK_INT >= 33) registerReceiver(powerReceiver, f, Context.RECEIVER_NOT_EXPORTED) else registerReceiver(powerReceiver, f) } catch (_: Exception) {}
         wm = getSystemService(WINDOW_SERVICE) as WindowManager; sm = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sm?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
         val flag = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
@@ -77,7 +77,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
                     MotionEvent.ACTION_UP -> {
                         if (Math.abs(e.rawX - tx) < 15 && Math.abs(e.rawY - ty) < 15) {
                             if (System.currentTimeMillis() - dt > 650) { undockFromEdge(); startActivity(Intent(this@FloatingBubbleService, VoiceBridgeActivity::class.java).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK) }) }
-                            else startActivity(Intent(this@FloatingBubbleService, VoiceBridgeActivity::class.java).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK) })
+                            else { try { sr?.cancel() } catch (_: Exception) {}; startActivity(Intent(this@FloatingBubbleService, VoiceBridgeActivity::class.java) }.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK) })
                         } else scheduleAutoDock(); return true
                     }
                 }; return false
@@ -97,7 +97,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
     private fun startForegroundNotification() {
         if (Build.VERSION.SDK_INT >= 26) getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("lala_ai", "Lala AI", NotificationManager.IMPORTANCE_LOW))
         val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        try { val n1 = NotificationCompat.Builder(this, "lala_ai").setContentTitle("Lala AI Pro Active").setSmallIcon(R.drawable.ic_lala_launcher).setContentIntent(pi).setOngoing(true).build(); if (Build.VERSION.SDK_INT >= 30) startForeground(1001, n1, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) else startForeground(1001, n1) } catch (_: Exception) {}
+        try { val n1 = NotificationCompat.Builder(this, "lala_ai").setContentTitle("Lala AI Pro Active").setSmallIcon(R.drawable.ic_lala_launcher).setContentIntent(pi).setOngoing(true).build(); val hasMic = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED; if (Build.VERSION.SDK_INT >= 30 && hasMic) startForeground(1001, n1, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) else startForeground(1001, n1) } catch (_: Exception) {}
     }
     private fun scheduleAutoDock() { mainHandler.removeCallbacks(autoDockRunnable); if (!isActiveCommandMode) mainHandler.postDelayed(autoDockRunnable, 3000) }
     private fun dockToEdge() { if (isActiveCommandMode || isDocked) return; isDocked = true; anim?.cancel(); card.visibility = View.GONE; val dp = getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).getInt("bubble_size", 58); bubbleParams.x = -(dp * resources.displayMetrics.density * 0.48f).toInt(); flContainer.alpha = 0.55f; try { wm.updateViewLayout(bv, bubbleParams) } catch (_: Exception) {} }
@@ -138,7 +138,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
                 override fun onError(e: Int) { if (isActiveCommandMode) { isActiveCommandMode = false; showSideCard(false) }; if (isWakeWordEnabled()) mainHandler.postDelayed({ restartRecognizer() }, 600) }
                 override fun onResults(r: Bundle?) {
                     val s = r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
-                    if (!isActiveCommandMode) { if (hasWake(s)) { val ex = stripWake(s); if (ex.isNotEmpty()) { undockFromEdge(); showSideCard(true, ex); runCmd(ex) } else startActivity(Intent(this@FloatingBubbleService, VoiceBridgeActivity::class.java).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK) }) } else if (isWakeWordEnabled()) mainHandler.postDelayed({ restartRecognizer() }, 300) }
+                    if (!isActiveCommandMode) { if (hasWake(s)) { val ex = stripWake(s); if (ex.isNotEmpty()) { undockFromEdge(); showSideCard(true, ex); runCmd(ex) } else { try { sr?.cancel() } catch (_: Exception) {}; startActivity(Intent(this@FloatingBubbleService, VoiceBridgeActivity::class.java) }.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK) }) } else if (isWakeWordEnabled()) mainHandler.postDelayed({ restartRecognizer() }, 300) }
                     else { isActiveCommandMode = false; val c = stripWake(s); if (c.isNotEmpty()) { showSideCard(true, c); runCmd(c) } else { showSideCard(false); startPassiveWakeWordLoop() } }
                 }
                 override fun onPartialResults(b: Bundle?) { val p = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""; if (isActiveCommandMode && p.isNotEmpty()) card.text = "🎙️ $p" }
