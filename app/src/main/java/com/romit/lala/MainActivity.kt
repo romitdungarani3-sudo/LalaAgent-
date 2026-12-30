@@ -22,7 +22,7 @@ class MainActivity : AppCompatActivity() {
     private val voiceLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         if (res.resultCode == RESULT_OK) {
             val spoken = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: ""
-            if (spoken.isNotEmpty()) { tvLog.text = "You: $spoken"; AgentBrain.executeGoal(this, spoken) { st -> runOnUiThread { tvLog.append("\n$st") } } }
+            if (spoken.isNotEmpty()) { tvLog.text = "You: $spoken"; AgentBrain.executeGoal(this, spoken, 0) { st -> runOnUiThread { tvLog.append("\n$st") } } }
         }
     }
     private val photoPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->

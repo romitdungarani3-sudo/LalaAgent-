@@ -157,7 +157,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
     }
     private fun runCmd(cmd: String) {
         animateCursor(540f, 850f)
-        AgentBrain.executeGoal(this, cmd) { st -> mainHandler.post { card.text = st }; if (st.startsWith("Done") || st.startsWith("Error") || st.startsWith("Safety")) mainHandler.postDelayed({ if (liveTalkActive) activateBubbleForCommand(false) else { showSideCard(false); startPassiveWakeWordLoop() } }, 1800) }
+        AgentBrain.executeGoal(this, cmd, 0) { st -> mainHandler.post { card.text = st }; if (st.startsWith("Done") || st.startsWith("Error") || st.startsWith("Safety")) mainHandler.postDelayed({ if (liveTalkActive) activateBubbleForCommand(false) else { showSideCard(false); startPassiveWakeWordLoop() } }, 1800) }
     }
     override fun onConfigurationChanged(newConfig: Configuration) { super.onConfigurationChanged(newConfig); bubbleParams.x = 12; bubbleParams.y = 0; try { wm.updateViewLayout(bv, bubbleParams) } catch (_: Exception) {} }
     override fun onTaskRemoved(rootIntent: Intent?) { val pi = PendingIntent.getService(applicationContext, 1, Intent(applicationContext, FloatingBubbleService::class.java), PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE); (getSystemService(Context.ALARM_SERVICE) as AlarmManager).set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + 1000, pi); super.onTaskRemoved(rootIntent) }
