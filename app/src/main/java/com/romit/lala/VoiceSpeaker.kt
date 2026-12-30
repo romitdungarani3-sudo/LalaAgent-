@@ -1,5 +1,6 @@
 package com.romit.lala
 import android.content.Context
+import android.content.Intent
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import java.util.Locale
@@ -12,28 +13,48 @@ object VoiceSpeaker {
         if (tts != null) return
         tts = TextToSpeech(ctx.applicationContext) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                tts?.language = Locale("hi", "IN")
-                applyHumanVoice(ctx)
+                tts?.language = Locale("gu", "IN")
+                applySavedVoice(ctx)
                 ready = true
             }
         }
     }
 
-    fun applyHumanVoice(ctx: Context) {
+    fun getAllWorldVoices(): List<Voice> {
+        val all = tts?.voices ?: emptySet()
+        return all.filter { it.locale.language in listOf("gu", "hi", "en") }
+            .sortedWith(compareBy({ it.locale.language }, { -it.quality }, { it.name }))
+    }
+
+    fun selectAndPreviewVoice(ctx: Context, voice: Voice) {
+        try {
+            tts?.voice = voice
+            ctx.getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
+                .edit().putString("selected_voice_name", voice.name).apply()
+            val sample = when (voice.locale.language) {
+                "gu" -> "Kem cho bhai! Aa maro navo Gujarati AI voice che, tamne pasand aavyo?"
+                "hi" -> "Aur bhai kya haal hai! Ye meri nayi Hindi AI voice hai, kaisi lagi?"
+                else -> "Hey bro! This is my new English AI voice, ready to run your phone!"
+            }
+            speak(ctx, sample)
+        } catch (_: Exception) {}
+    }
+
+    fun applySavedVoice(ctx: Context) {
         try {
             val prefs = ctx.getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
-            val wantMale = prefs.getBoolean("friend_male_voice", true)
+            val savedName = prefs.getString("selected_voice_name", "") ?: ""
             val voices = tts?.voices ?: emptySet()
-            // Pick highest quality network/neural human voice available on device
-            val best = voices.filter { it.locale.language in listOf("hi", "en") && !it.isNetworkConnectionRequired }
-                .sortedByDescending { it.quality }
-                .firstOrNull { v ->
-                    val n = v.name.lowercase()
-                    if (wantMale) (n.contains("male") || n.contains("-b") || n.contains("-d")) else (n.contains("female") || n.contains("-a") || n.contains("-c"))
-                } ?: voices.filter { it.locale.language in listOf("hi", "en") }.maxByOrNull { it.quality }
-            if (best != null) tts?.voice = best
-            tts?.setPitch(if (wantMale) 0.94f else 1.06f)
-            tts?.setSpeechRate(0.97f)
+            val chosen = if (savedName.isNotEmpty()) voices.firstOrNull { it.name == savedName } else null
+            if (chosen != null) tts?.voice = chosen
+            tts?.setPitch(prefs.getFloat("voice_pitch", 1.0f))
+            tts?.setSpeechRate(prefs.getFloat("voice_rate", 0.98f))
+        } catch (_: Exception) {}
+    }
+
+    fun openVoiceDownloader(ctx: Context) {
+        try {
+            ctx.startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
         } catch (_: Exception) {}
     }
 
@@ -41,7 +62,7 @@ object VoiceSpeaker {
         if (text.isBlank()) return
         if (tts == null) init(ctx)
         if (ready) {
-            try { tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "lala_friend") } catch (_: Exception) {}
+            try { tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "lala_world_voice") } catch (_: Exception) {}
         }
     }
 

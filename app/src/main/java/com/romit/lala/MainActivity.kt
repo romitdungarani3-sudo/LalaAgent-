@@ -58,6 +58,29 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnStyle2).setOnClickListener { prefs.edit().putInt("bubble_style", 2).apply(); FloatingBubbleService.refreshAppearance() }
         findViewById<Button>(R.id.btnStyle3).setOnClickListener { prefs.edit().putInt("bubble_style", 3).apply(); FloatingBubbleService.refreshAppearance() }
         findViewById<Button>(R.id.btnStyle4).setOnClickListener { prefs.edit().putInt("bubble_style", 4).apply(); FloatingBubbleService.refreshAppearance() }
+        findViewById<Button>(R.id.btnDownloadVoices).setOnClickListener { VoiceSpeaker.openVoiceDownloader(this) }
+        findViewById<Button>(R.id.btnChooseVoice).setOnClickListener {
+            val vList = VoiceSpeaker.getAllWorldVoices()
+            if (vList.isEmpty()) {
+                Toast.makeText(this, "Tap Download to get Gujarati/Hindi/English voices", Toast.LENGTH_LONG).show()
+                VoiceSpeaker.openVoiceDownloader(this)
+                return@setOnClickListener
+            }
+            val labels = vList.map { v ->
+                val lang = when (v.locale.language) { "gu" -> "🇮🇳 Gujarati"; "hi" -> "🇮🇳 Hindi"; else -> "🌍 English (${v.locale.country})" }
+                val q = if (v.quality >= 400) "HD Neural" else "Standard"
+                "$lang • $q (${v.name.takeLast(12)})"
+            }.toTypedArray()
+            android.app.AlertDialog.Builder(this)
+                .setTitle("🎙️ Select World AI Voice (${vList.size} Free)")
+                .setItems(labels) { _, idx ->
+                    VoiceSpeaker.selectAndPreviewVoice(this, vList[idx])
+                    tvLog.text = "Selected Voice: ${labels[idx]}"
+                }
+                .setNeutralButton("📥 Download More") { _, _ -> VoiceSpeaker.openVoiceDownloader(this) }
+                .show()
+        }
+
         findViewById<Button>(R.id.btnPickPhoto).setOnClickListener { photoPicker.launch("image/*") }
         val sbSize = findViewById<SeekBar>(R.id.sbBubbleSize); sbSize.progress = prefs.getInt("bubble_size", 58)
         sbSize.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
