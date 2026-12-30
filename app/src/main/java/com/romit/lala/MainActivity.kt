@@ -210,4 +210,4 @@ class MainActivity : AppCompatActivity() {
         tvLog.text = "You: $goal\nLala: Working..."
         AgentBrain.executeGoal(this, goal) { st -> tvLog.append("\n$st") }
     }
-}
+

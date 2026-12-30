@@ -389,7 +389,7 @@ object AgentBrain {
 
         // 3. Scheduled Future Task ("5 minute baad [command]")
         if (lower.contains("minute baad") || lower.contains("min baad")) {
-            val mins = Regex("\\d+").find(lower)?.value?.toIntOrNull() ?: 1
+            val mins = (Regex("\\d+").find(lower)?.value?.toIntOrNull() ?: 1).coerceIn(1, 120)
             val futureTask = goal.replace(Regex("\\d+\\s*(minute|min)\\s*baad", RegexOption.IGNORE_CASE), "").trim()
             if (futureTask.isNotEmpty()) {
                 VoiceSpeaker.speak(context, "Ji sir, $mins minute baad ye kaam kar dunga.")
@@ -831,7 +831,7 @@ object AgentBrain {
             }
         }
         if (lower.contains("timer")) {
-            val mins = Regex("\\d+").find(lower)?.value?.toIntOrNull() ?: 5
+            val mins = (Regex("\\d+").find(lower)?.value?.toIntOrNull() ?: 5).coerceIn(1, 180)
             try {
                 context.startActivity(Intent(AlarmClock.ACTION_SET_TIMER).apply { putExtra(AlarmClock.EXTRA_LENGTH, mins * 60); putExtra(AlarmClock.EXTRA_SKIP_UI, true); addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
                 VoiceSpeaker.speak(context, "Ji sir, $mins minute ka timer.")
@@ -840,7 +840,7 @@ object AgentBrain {
             } catch (_: Exception) {}
         }
         if (lower.contains("alarm")) {
-            val hr = Regex("\\d+").find(lower)?.value?.toIntOrNull() ?: 7
+            val hr = (Regex("\\d+").find(lower)?.value?.toIntOrNull() ?: 7).coerceIn(0, 23)
             try {
                 context.startActivity(Intent(AlarmClock.ACTION_SET_ALARM).apply { putExtra(AlarmClock.EXTRA_HOUR, hr); putExtra(AlarmClock.EXTRA_MINUTES, 0); addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
                 VoiceSpeaker.speak(context, "Ji sir, $hr baje ka alarm.")
