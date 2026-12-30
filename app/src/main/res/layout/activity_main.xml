@@ -1,218 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="#0D0C0B"
-    android:padding="16dp">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="12dp">
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Lala AI Pro"
-                android:textColor="#F5E6D3"
-                android:textSize="26sp"
-                android:textStyle="bold"/>
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:id="@+id/btnHelpList" android:text="❓ 180+ Commands"
-                android:textColor="#0D0C0B"
-                android:background="#F59E0B"
-                android:paddingLeft="10dp"
-                android:paddingRight="10dp"
-                android:paddingTop="4dp"
-                android:paddingBottom="4dp"
-                android:textSize="12sp"
-                android:textStyle="bold"/>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#0F0F12" android:padding="16dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Lala AI Pro v32.0" android:textColor="#F59E0B" android:textSize="24sp" android:textStyle="bold"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="12dp">
+            <Button android:id="@+id/btnGrantAcc" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Screen"/>
+            <Button android:id="@+id/btnGrantOverlay" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Bubble"/>
+            <Button android:id="@+id/btnGrantOtp" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="OTP"/>
         </LinearLayout>
-
-        <!-- API Key Card -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:background="@drawable/ios_card_bg"
-            android:padding="12dp"
-            android:layout_marginBottom="10dp">
-            <EditText
-                android:id="@+id/etApiKey"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:hint="Gemini API Key (AIzaSy...)"
-                android:textColor="#FFFFFF"
-                android:textColorHint="#8E857B"
-                android:inputType="textPassword"/>
-            <Button
-                android:id="@+id/btnSaveKey"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:text="Save"
-                android:backgroundTint="#F59E0B"
-                android:textColor="#0D0C0B"
-                android:textStyle="bold"/>
+        <EditText android:id="@+id/etApiKey" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Paste Gemini API Key (AIza...)" android:textColor="#FFFFFF" android:textColorHint="#888888" android:layout_marginTop="10dp"/>
+        <Button android:id="@+id/btnSaveKey" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Save API Key"/>
+        <Switch android:id="@+id/swWakeWord" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Hey Lala Wake-Word" android:textColor="#FFFFFF" android:layout_marginTop="8dp"/>
+        <EditText android:id="@+id/etMasterCode" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Master Owner Secret Code" android:textColor="#FFFFFF" android:textColorHint="#888888"/>
+        <Button android:id="@+id/btnSetMasterCode" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Set Master Lock"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
+            <Button android:id="@+id/btnStyle1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="1"/>
+            <Button android:id="@+id/btnStyle2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="2"/>
+            <Button android:id="@+id/btnStyle3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="3"/>
+            <Button android:id="@+id/btnStyle4" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="4"/>
+            <Button android:id="@+id/btnPickPhoto" android:layout_width="0dp" android:layout_weight="1.5" android:layout_height="wrap_content" android:text="Photo"/>
         </LinearLayout>
-
-        <!-- Master Owner Lock Card -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:background="@drawable/ios_card_bg"
-            android:padding="12dp"
-            android:layout_marginBottom="10dp">
-            <EditText
-                android:id="@+id/etOwnerCode"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:hint="Master Secret Code (e.g. 5964 or Jai)"
-                android:textColor="#FFFFFF"
-                android:textColorHint="#8E857B"
-                android:inputType="textPassword"/>
-            <Button
-                android:id="@+id/btnSaveOwner"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:text="🔒 Lock Set"
-                android:backgroundTint="#FF375F"
-                android:textColor="#FFFFFF"
-                android:textStyle="bold"/>
-        </LinearLayout>
-
-        <!-- Bubble Customizer Card (1, 2, 3, 4 + Size + Photo) -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/ios_card_bg"
-            android:padding="12dp"
-            android:layout_marginBottom="10dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Bubble Design (1 - 4) &amp; Custom Photo"
-                android:textColor="#F59E0B"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:layout_marginBottom="8dp"/>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="8dp">
-                <Button android:id="@+id/btnStyle1" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:text="1 🤖" android:backgroundTint="#0077B6" android:textColor="#FFFFFF" android:layout_marginRight="4dp"/>
-                <Button android:id="@+id/btnStyle2" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:text="2 🎧" android:backgroundTint="#E71D36" android:textColor="#FFFFFF" android:layout_marginRight="4dp"/>
-                <Button android:id="@+id/btnStyle3" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:text="3 🔮" android:backgroundTint="#7209B7" android:textColor="#FFFFFF" android:layout_marginRight="4dp"/>
-                <Button android:id="@+id/btnStyle4" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:text="4 L" android:backgroundTint="#F59E0B" android:textColor="#0D0C0B" android:textStyle="bold"/>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginBottom="6dp">
-                <TextView
-                    android:id="@+id/tvSizeLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Size: 58dp"
-                    android:textColor="#E5D7C6"
-                    android:textSize="12sp"
-                    android:layout_marginRight="8dp"/>
-                <SeekBar
-                    android:id="@+id/sbBubbleSize"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:max="55"
-                    android:progress="18"/>
-                <Button
-                    android:id="@+id/btnPickPhoto"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:text="🖼️ Photo"
-                    android:textSize="12sp"
-                    android:backgroundTint="#2C2621"
-                    android:textColor="#F5E6D3"/>
-            </LinearLayout>
-        </LinearLayout>
-
-        <Switch
-            android:id="@+id/swWakeWord"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="🎙️ Hey Lala Wake-Word (Always Listen)"
-            android:textColor="#F5E6D3"
-            android:textSize="14sp"
-            android:background="@drawable/ios_card_bg"
-            android:padding="12dp"
-            android:layout_marginBottom="10dp"/>
-
-        <!-- Permissions Row -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="10dp">
-            <Button android:id="@+id/btnAccessibility" android:layout_width="0dp" android:layout_height="42dp" android:layout_weight="1" android:text="1. Screen" android:textSize="12sp" android:backgroundTint="#2C2621" android:textColor="#F5E6D3" android:layout_marginRight="4dp"/>
-            <Button android:id="@+id/btnOverlay" android:layout_width="0dp" android:layout_height="42dp" android:layout_weight="1" android:text="2. Start Bubble" android:textSize="12sp" android:backgroundTint="#F59E0B" android:textColor="#0D0C0B" android:textStyle="bold" android:layout_marginRight="4dp"/>
-            <Button android:id="@+id/btnOtpAccess" android:layout_width="0dp" android:layout_height="42dp" android:layout_weight="1" android:text="3. OTP" android:textSize="12sp" android:backgroundTint="#2C2621" android:textColor="#F5E6D3"/>
-        </LinearLayout>
-
-        <!-- Live Logs -->
-        <TextView
-            android:id="@+id/tvLog"
-            android:layout_width="match_parent"
-            android:layout_height="150dp"
-            android:background="@drawable/ios_card_bg"
-            android:padding="12dp"
-            android:text="Lala AI: Ji sir, bubble style 1-4 ya apna photo select kijiye!"
-            android:textColor="#E5D7C6"
-            android:textSize="13sp"
-            android:layout_marginBottom="10dp"/>
-
-        <!-- Bottom Prompt Bar -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:background="@drawable/ios_card_bg"
-            android:padding="8dp">
-            <EditText
-                android:id="@+id/etCommand"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:hint="Ask Lala anything..."
-                android:textColor="#FFFFFF"
-                android:textColorHint="#8E857B"
-                android:background="@null"
-                android:padding="8dp"/>
-            <Button
-                android:id="@+id/btnRunTask"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:text="🎙️ Go"
-                android:backgroundTint="#F59E0B"
-                android:textColor="#0D0C0B"
-                android:textStyle="bold"/>
-        </LinearLayout>
+        <SeekBar android:id="@+id/sbBubbleSize" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" android:progress="58" android:layout_marginTop="8dp"/>
+        <Button android:id="@+id/btnStartBubble" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Start Floating Bubble" android:layout_marginTop="10dp"/>
+        <Button android:id="@+id/btnSpeak" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tap to Speak"/>
+        <TextView android:id="@+id/btnHelpList" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="❓ 250+ Commands Guide" android:textColor="#38BDF8" android:padding="8dp"/>
+        <TextView android:id="@+id/tvLog" android:layout_width="match_parent" android:layout_height="220dp" android:text="Ready..." android:textColor="#E5E7EB" android:background="#18181B" android:padding="10dp" android:scrollbars="vertical"/>
     </LinearLayout>
 </ScrollView>
