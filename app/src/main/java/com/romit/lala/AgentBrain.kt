@@ -379,8 +379,11 @@ object AgentBrain {
     }
     private fun extJson(t: String): JSONObject {
         val a = t.indexOf(123.toChar()); val b = t.lastIndexOf(125.toChar())
-        if (a != -1 && b > a) return JSONObject(t.substring(a, b + 1).replace("\n", " ").replace("\r", " "))
-        throw Exception("Bad JSON")
+        if (a != -1 && b > a) {
+            try { return JSONObject(t.substring(a, b + 1).replace("\n", " ").replace("\r", " ")) } catch (_: Exception) {}
+        }
+        val clean = t.trim().take(240)
+        return JSONObject().put("action", "DONE").put("value", clean).put("say", clean)
     }
     private fun callGem(k: String, pr: String): JSONObject {
         val c = (URL("https://text.pollinations.ai/openai").openConnection() as HttpURLConnection).apply {
