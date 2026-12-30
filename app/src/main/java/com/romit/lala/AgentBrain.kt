@@ -130,3 +130,6 @@ object AgentBrain {
             val ans = when (calcM.groupValues[2]) { "+" -> a+b; "-" -> a-b; "*" -> a*b; "/" -> if (b != 0.0) a/b else 0.0; else -> 0.0 }
             VoiceSpeaker.speak(context, "Jawab $ans hai."); onUpdate("Done: $ans"); return
         }
+
+}
+}
