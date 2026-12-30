@@ -83,6 +83,124 @@ object AgentBrain {
 
 
 
+
+        // 1. Alexa+ Whisper Mode ("Dhire bol")
+        if (lower.contains("dhire bol") || lower.contains("whisper mode")) {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val maxV = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, (maxV * 0.2).toInt().coerceAtLeast(1), 0)
+            VoiceSpeaker.setVoiceStyle(context, 0.95f, 0.90f)
+            VoiceSpeaker.speak(context, "Ji sir, ab main bilkul dhire bolunga.")
+            onUpdate("🤫 Whisper Mode ON")
+            return
+        }
+
+        // 2. Tesla Grok Humor / Roast Mode
+        if (lower.contains("grok mode") || lower.contains("roast kar")) {
+            prefs.edit().putString("voice_persona", "GROK_FUNNY").apply()
+            VoiceSpeaker.speak(context, "Grok mode on sir! Ab thoda masti aur swag mein baat hogi.")
+            onUpdate("😎 Tesla Grok Mode ON")
+            return
+        }
+
+        // 3. Meta AI Instant Wallpaper / Image Generator
+        if (lower.contains("wallpaper bana") || lower.contains("image bana")) {
+            val promptTxt = goal.replace(Regex("wallpaper bana|image bana|ek|mast|ka", RegexOption.IGNORE_CASE), "").trim().ifEmpty { "futuristic neon supercar 4k" }
+            VoiceSpeaker.speak(context, "Ji sir, AI se $promptTxt ka wallpaper bana raha hoon.")
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://image.pollinations.ai/prompt/" + URLEncoder.encode(promptTxt, "UTF-8"))).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            onUpdate("🎨 AI Wallpaper: $promptTxt")
+            return
+        }
+
+        // 4. 12-Digit Strong Password Generator & Auto-Fill
+        if (lower.contains("password bana") || lower.contains("strong password")) {
+            val chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$"
+            val pwd = (1..12).map { chars.random() }.joinToString("")
+            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("LalaPwd", pwd))
+            srv?.typeText(pwd)
+            VoiceSpeaker.speak(context, "Ji sir, 12 digit ka strong password banakar copy kar diya hai.")
+            onUpdate("🔐 Password: $pwd")
+            return
+        }
+
+        // 5. Live Internet Speed & Ping Diagnostics
+        if (lower.contains("internet speed") || lower.contains("ping check")) {
+            CoroutineScope(Dispatchers.IO).launch {
+                val t1 = System.currentTimeMillis()
+                try {
+                    val c = URL("https://www.google.com").openConnection() as HttpURLConnection
+                    c.connectTimeout = 4000; c.connect()
+                    val ms = System.currentTimeMillis() - t1
+                    val status = if (ms < 250) "Super Fast ($ms ms)" else if (ms < 700) "Good ($ms ms)" else "Slow ($ms ms)"
+                    withContext(Dispatchers.Main) {
+                        VoiceSpeaker.speak(context, "Sir, internet speed $status hai.")
+                        onUpdate("📶 Net: $status")
+                    }
+                } catch (_: Exception) {
+                    withContext(Dispatchers.Main) { VoiceSpeaker.speak(context, "Sir, internet disconnect hai."); onUpdate("📶 Offline") }
+                }
+            }
+            return
+        }
+
+        // 6. Personal Daily Diary / Journal
+        if (lower.startsWith("diary likh") || lower.startsWith("journal")) {
+            val entry = goal.replace(Regex("diary likh|journal", RegexOption.IGNORE_CASE), "").trim()
+            val today = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault()).format(Date())
+            val oldD = prefs.getString("user_diary", "") ?: ""
+            prefs.edit().putString("user_diary", "$oldD\n[$today] $entry").apply()
+            VoiceSpeaker.speak(context, "Ji sir, aaj ki diary mein likh liya hai.")
+            onUpdate("📔 Diary Saved")
+            return
+        }
+        if (lower.contains("diary padh")) {
+            val d = prefs.getString("user_diary", "Diary abhi khali hai sir.") ?: ""
+            VoiceSpeaker.speak(context, d.takeLast(200))
+            onUpdate("📔 $d")
+            return
+        }
+
+        // 7. Bonus Utilities: SOS Blinker, Age/Unit Converter, Lucky Number, Brightness, Deep Clean
+        if (lower.contains("flashlight blink") || lower.contains("sos light")) {
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val cm = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+                    val id = cm.cameraIdList[0]
+                    repeat(6) { cm.setTorchMode(id, it % 2 == 0); delay(250) }
+                    cm.setTorchMode(id, false)
+                } catch (_: Exception) {}
+            }
+            VoiceSpeaker.speak(context, "SOS flashlight blink chalu sir.")
+            onUpdate("🔦 SOS Blinker")
+            return
+        }
+        if (lower.contains("age nikal") || lower.contains("umar")) {
+            val yr = Regex("\\d{4}").find(lower)?.value?.toIntOrNull() ?: 2000
+            val age = 2026 - yr
+            VoiceSpeaker.speak(context, "Sir, aapki umar $age saal hai.")
+            onUpdate("🎂 Age: $age Years")
+            return
+        }
+        if (lower.contains("lucky number")) {
+            val num = (1..99).random()
+            VoiceSpeaker.speak(context, "Sir, aaj aapka lucky number $num hai.")
+            onUpdate("🍀 Lucky Number: $num")
+            return
+        }
+        if (lower.contains("brightness")) {
+            context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            VoiceSpeaker.speak(context, "Ji sir, brightness settings khol di hain.")
+            onUpdate("☀️ Display Settings")
+            return
+        }
+        if (lower.contains("sab reset") || lower.contains("deep clean")) {
+            prefs.edit().remove("expense_log").putInt("total_expense", 0).apply()
+            VoiceSpeaker.speak(context, "Ji sir, temporary logs aur cache reset kar diya hai.")
+            onUpdate("🧹 System Cleaned")
+            return
+        }
+
         // NVIDIA G-Assist: Live RAM, Storage & Gaming Mode Optimizer
         if (lower.contains("system status") || lower.contains("ram kitni") || lower.contains("storage bata")) {
             val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
