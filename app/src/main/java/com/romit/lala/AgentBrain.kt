@@ -920,7 +920,7 @@ object AgentBrain {
             if (lower.contains("screenshot")) { srv.takeScreenshot(); onUpdate("Done: Screenshot"); return }
             if (lower.contains("lock screen")) { srv.lockScreen(); onUpdate("Done: Locked"); return }
             if (lower.contains("split screen")) { srv.toggleSplitScreen(); onUpdate("Done: Split"); return }
-            if (lower.contains("double tap") || lower.contains("like kar")) { srv.doubleTapXY(540f, 1000f); onUpdate("Done: Liked"); return }
+            if (lower.contains("double tap") || lower.contains("like kar")) { srv.doubleTapCenter(); onUpdate("Done: Liked"); return }
             if (lower.contains("swipe left")) { srv.swipeLeft(); onUpdate("Done: Swipe Left"); return }
             if (lower.contains("swipe right")) { srv.swipeRight(); onUpdate("Done: Swipe Right"); return }
             if (lower.contains("scroll upar") || lower.contains("upar")) { srv.scrollUp(); onUpdate("Done: Scroll Up"); return }
