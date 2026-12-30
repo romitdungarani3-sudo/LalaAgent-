@@ -1439,7 +1439,7 @@ object AgentBrain {
             return
         }
         // === 6 NEW PRACTICAL FEATURES (v29.0 — 244+ Features) ===
-        if (lower.contains("budget")) {
+        if (lower.contains("daily budget") || lower.contains("budget set") || lower.contains("budget bata")) {
             val amt = Regex("[0-9]+").find(lower)?.value?.toIntOrNull() ?: 0
             if (amt > 0) {
                 prefs.edit().putInt("daily_budget", amt).apply()
@@ -1453,7 +1453,7 @@ object AgentBrain {
         }
         if (lower.contains("deep focus") || lower.contains("padhai mode")) {
             val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            try { am.ringerMode = AudioManager.RINGER_MODE_SILENT } catch (_: Exception) {}
+            try { am.ringerMode = AudioManager.RINGER_MODE_SILENT } catch (_: Exception) { try { am.ringerMode = AudioManager.RINGER_MODE_VIBRATE } catch (_: Exception) {} }
             srv?.goHome()
             safeStart(context, Intent(AlarmClock.ACTION_SET_TIMER).apply { putExtra(AlarmClock.EXTRA_LENGTH, 25 * 60); putExtra(AlarmClock.EXTRA_SKIP_UI, true) })
             VoiceSpeaker.speak(context, "Deep focus mode active sir! Phone silent aur 25 minute ka timer shuru.")
