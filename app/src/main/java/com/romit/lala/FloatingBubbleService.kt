@@ -83,7 +83,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
                 }; return false
             }
         })
-        VoiceSpeaker.speak(this, "Ji sir, Lala AI active hai."); scheduleAutoDock(); mainHandler.postDelayed(heartbeatTask, 900000L)
+        VoiceSpeaker.speak(this, "Kem cho bhai! Taro dost Lala ready che."); scheduleAutoDock(); mainHandler.postDelayed(heartbeatTask, 900000L)
         if (isWakeWordEnabled()) startPassiveWakeWordLoop()
     }
     private fun isWakeWordEnabled(): Boolean = getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).getBoolean("wake_word_on", false)
@@ -91,7 +91,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
     fun toggleAutoScrollLoop(enable: Boolean) { autoScrollActive = enable; mainHandler.removeCallbacks(autoScrollTask); if (enable) mainHandler.postDelayed(autoScrollTask, 12000L) }
     fun toggleTheftAlarm(enable: Boolean) { antiTheftArmed = enable }
     fun toggleLiveConversation(enable: Boolean) { liveTalkActive = enable; if (enable) mainHandler.postDelayed({ activateBubbleForCommand(false) }, 1200) }
-    private fun activateBubbleForCommand(speak: Boolean) { undockFromEdge(); isActiveCommandMode = true; showSideCard(true, "🎙️ Bolo sir..."); if (speak) { VoiceSpeaker.speak(this, "Ji sir, boliye."); mainHandler.postDelayed({ restartRecognizer() }, 950) } else restartRecognizer() }
+    private fun activateBubbleForCommand(speak: Boolean) { undockFromEdge(); isActiveCommandMode = true; showSideCard(true, "🎙️ Bolo sir..."); if (speak) { VoiceSpeaker.speak(this, "Ha bhai bol, shu kaam che?"); mainHandler.postDelayed({ restartRecognizer() }, 950) } else restartRecognizer() }
     private fun startPassiveWakeWordLoop() { if (isWakeWordEnabled()) { isActiveCommandMode = false; mainHandler.postDelayed({ restartRecognizer() }, 450) } }
     private fun restartRecognizer() { mainHandler.post { try { sr?.cancel(); mainHandler.postDelayed({ try { sr?.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply { putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM); putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN"); putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true); putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true) }) } catch (_: Exception) {} }, 150) } catch (_: Exception) {} } }
     private fun startForegroundNotification() {

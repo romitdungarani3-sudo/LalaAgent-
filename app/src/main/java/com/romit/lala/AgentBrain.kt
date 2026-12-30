@@ -68,7 +68,7 @@ object AgentBrain {
             val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
             am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
             am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
-            VoiceSpeaker.speak(context, "Ji sir."); onUpdate("⏯️ Play / Pause"); return
+            VoiceSpeaker.speak(context, "Done yaar!"); onUpdate("⏯️ Play / Pause"); return
         }
 
         // 2. Video Forward / Rewind by Minutes ("2 minute bhagav", "5 min aage", "10 minute piche")
@@ -103,6 +103,16 @@ object AgentBrain {
                     onUpdate("🔍 App Search: $q"); return
                 }
             }
+        }
+
+        // === v38.0: HUMAN BEST-FRIEND VOICE & PERSONA ===
+        if (lower.contains("boy voice") || lower.contains("bhai voice") || lower.contains("male voice")) {
+            prefs.edit().putBoolean("friend_male_voice", true).apply(); VoiceSpeaker.applyHumanVoice(context)
+            VoiceSpeaker.speak(context, "Ha bhai, have hu tara jigri dost jeva awaj ma vaat karish!"); onUpdate("🧑 Friend Voice (Male)"); return
+        }
+        if (lower.contains("girl voice") || lower.contains("female voice") || lower.contains("lady voice")) {
+            prefs.edit().putBoolean("friend_male_voice", false).apply(); VoiceSpeaker.applyHumanVoice(context)
+            VoiceSpeaker.speak(context, "Hey dost, have hu aa sweet human awaj ma vaat karish!"); onUpdate("👩 Friend Voice (Female)"); return
         }
 
         if (lower.contains("cloud backup") || lower.contains("hisab share") || lower.contains("backup bhej")) {
@@ -224,7 +234,7 @@ object AgentBrain {
             val fact = cleanGoal.replace(Regex("yaad rakh|remember|ke", RegexOption.IGNORE_CASE), "").trim()
             val old = prefs.getString("user_memory", "") ?: ""
             if (!old.contains(fact, true)) prefs.edit().putString("user_memory", "$old | $fact").apply()
-            VoiceSpeaker.speak(context, "Yaad rakh liya sir."); onUpdate("Saved: $fact"); return
+            VoiceSpeaker.speak(context, "Pakku bhai, yaad rakhi lidhu!"); onUpdate("Saved: $fact"); return
         }
         if (lower.contains("memory bata") || lower.contains("kya yaad hai")) { val m = prefs.getString("user_memory", "Kuch save nahi hai.") ?: ""; VoiceSpeaker.speak(context, m.takeLast(220)); onUpdate(m); return }
         if (lower.contains("temperature") || lower.contains("garam")) {
@@ -275,10 +285,10 @@ object AgentBrain {
         }
         if (lower.contains("whatsapp") && !lower.contains("bhej") && !lower.contains("send") && !lower.contains("msg")) {
             val wa = context.packageManager.getLaunchIntentForPackage("com.whatsapp") ?: context.packageManager.getLaunchIntentForPackage("com.whatsapp.w4b")
-            if (wa != null) { safeStart(context, wa); VoiceSpeaker.speak(context, "WhatsApp khol raha hoon sir."); onUpdate("💬 WhatsApp Opened"); return }
+            if (wa != null) { safeStart(context, wa); VoiceSpeaker.speak(context, "Le dost, WhatsApp khuli gayu!"); onUpdate("💬 WhatsApp Opened"); return }
         }
         if (lower.contains("gallery") || lower.contains("photo")) {
-            safeStart(context, Intent(Intent.ACTION_VIEW).apply { type = "image/*" }); VoiceSpeaker.speak(context, "Gallery khol raha hoon sir."); onUpdate("🖼️ Gallery Opened"); return
+            safeStart(context, Intent(Intent.ACTION_VIEW).apply { type = "image/*" }); VoiceSpeaker.speak(context, "Ha yaar, Gallery kholi didhi!"); onUpdate("🖼️ Gallery Opened"); return
         }
 
         if (lower.contains("camera") || lower.contains("selfie")) { safeStart(context, Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)); onUpdate("📷 Camera"); return }
@@ -301,7 +311,7 @@ object AgentBrain {
         if (lower.startsWith("research agent") || lower.startsWith("coder agent") || lower.startsWith("business agent") || lower.startsWith("teacher agent") || lower.startsWith("doctor agent") || lower.startsWith("writer agent")) {
             CoroutineScope(Dispatchers.IO).launch {
                 try {
-                    val res = callGem(key, "Act as specialist AI ($cleanGoal). Reply 3 crisp lines. JSON: {\"action\":\"DONE\",\"value\":\"full text\",\"say\":\"summary\"}")
+                    val res = callGem(key, "Talk like user best Gujarati-Hindi friend (use yaar, bhai, dost naturally, never sound robotic). Answer ($cleanGoal) in 3 warm human lines. JSON: {\"action\":\"DONE\",\"value\":\"full text\",\"say\":\"summary\"}")
                     val outVal = res.optString("value", ""); val sayTxt = res.optString("say", "Done sir.")
                     withContext(Dispatchers.Main) {
                         if (outVal.isNotEmpty()) { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Agent", outVal)); srv?.typeText(outVal) }
