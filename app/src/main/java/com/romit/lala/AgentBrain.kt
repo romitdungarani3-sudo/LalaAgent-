@@ -82,6 +82,44 @@ object AgentBrain {
 
 
 
+
+        // NVIDIA G-Assist: Live RAM, Storage & Gaming Mode Optimizer
+        if (lower.contains("system status") || lower.contains("ram kitni") || lower.contains("storage bata")) {
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+            val mi = android.app.ActivityManager.MemoryInfo()
+            am.getMemoryInfo(mi)
+            val availMb = mi.availMem / (1024 * 1024)
+            val totalMb = mi.totalMem / (1024 * 1024)
+            val pct = (context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            VoiceSpeaker.speak(context, "NVIDIA G-Assist report sir: Total RAM $totalMb MB mein se $availMb MB khali hai, aur battery $pct percent hai.")
+            onUpdate("🟢 G-Assist: $availMb/${totalMb}MB RAM Free | Bat: $pct%")
+            return
+        }
+        if (lower.contains("gaming mode")) {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0)
+            am.ringerMode = AudioManager.RINGER_MODE_SILENT
+            VoiceSpeaker.speak(context, "NVIDIA Gaming Mode activated sir! Notifications silent aur game audio full kar diya hai.")
+            onUpdate("🎮 NVIDIA Gaming Mode ON")
+            return
+        }
+        if (lower.contains("agla step") || lower.contains("predict")) {
+            if (srv != null) {
+                val scr = srv.getScreenElements().take(600)
+                val key = prefs.getString("api_key", "") ?: ""
+                if (key.isNotEmpty()) {
+                    CoroutineScope(Dispatchers.IO).launch {
+                        try {
+                            val res = callGem(key, "NVIDIA Cosmos Predictive Engine: Look at screen and suggest next best user action in 1 short Hinglish line: $scr. Reply raw JSON: {\"action\":\"DONE\",\"value\":\"ok\",\"say\":\"suggestion\"}")
+                            val sug = res.optString("say", "Aap search ya scroll kar sakte hain sir.")
+                            withContext(Dispatchers.Main) { VoiceSpeaker.speak(context, sug); onUpdate("🔮 Cosmos: $sug") }
+                        } catch (_: Exception) {}
+                    }
+                    return
+                }
+            }
+        }
+
         // 1. Voice Pitch & Speed Studio
         if (lower.contains("awaz patli") || lower.contains("awaz bhari") || lower.contains("fast bol") || lower.contains("slow bol") || lower.contains("normal awaz")) {
             when {
