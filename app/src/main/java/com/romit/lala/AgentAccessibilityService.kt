@@ -31,10 +31,31 @@ class AgentAccessibilityService : AccessibilityService() {
     fun getCurrentPackage(): String = rootInActiveWindow?.packageName?.toString() ?: ""
 
     fun getScreenElements(): String {
-        val root = rootInActiveWindow ?: return "Empty"
+        val root = rootInActiveWindow ?: return ""
         val sb = StringBuilder()
-        traverse(root, sb)
-        return sb.toString().take(1400)
+        fun traverse(node: android.view.accessibility.AccessibilityNodeInfo?) {
+            if (node == null) return
+            val txt = (node.text?.toString() ?: "").trim()
+            val desc = (node.contentDescription?.toString() ?: "").trim()
+            val label = if (txt.isNotEmpty()) txt else desc
+            val r = android.graphics.Rect()
+            node.getBoundsInScreen(r)
+            val cx = r.centerX(); val cy = r.centerY()
+            if (cx > 0 && cy > 0 && (label.isNotEmpty() || node.isEditable || node.isClickable)) {
+                val tag = when {
+                    node.isEditable -> "[EDIT]"
+                    node.isClickable -> "[BTN]"
+                    else -> "[TXT]"
+                }
+                if (label.isNotEmpty() || node.isEditable) {
+                    sb.append("$tag ${label.take(40)} @($cx,$cy)
+")
+                }
+            }
+            for (i in 0 until node.childCount) traverse(node.getChild(i))
+        }
+        traverse(root)
+        return sb.toString().take(3200)
     }
 
     private fun traverse(n: AccessibilityNodeInfo?, sb: StringBuilder, depth: Int = 0) {
