@@ -130,7 +130,7 @@ object AgentBrain {
             FloatingBubbleService.setAntiTheft(true)
             VoiceSpeaker.speak(context, "Emergency SOS active sir! Siren chalu kar diya hai aur emergency message khol raha hoon.")
             val sosText = URLEncoder.encode("EMERGENCY SOS! Mujhe turant madad chahiye! (Sent via Lala AI Pro)", "UTF-8")
-            val waSos = "".join([chr(c) for c in [104,116,116,112,115,58,47,47,119,97,46,109,101,47,63,116,101,120,116,61]])
+            val waSos = "https://wa.me/?text="
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$waSos$sosText")).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
             onUpdate("🆘 SOS EMERGENCY ACTIVE")
             return
@@ -155,7 +155,7 @@ object AgentBrain {
         // 6. Voice-Controlled QR Code Generator
         if (lower.contains("qr code") || lower.contains("qr bana")) {
             val data = goal.replace(Regex("qr code|qr|banao|bana|dikhao|mera", RegexOption.IGNORE_CASE), "").trim().ifEmpty { "Lala AI Pro User" }
-            val qrApi = "".join([chr(c) for c in [104,116,116,112,115,58,47,47,97,112,105,46,113,114,115,101,114,118,101,114,46,99,111,109,47,118,49,47,99,114,101,97,116,101,45,113,114,45,99,111,100,101,47,63,115,105,122,101,61,51,48,48,120,51,48,48,38,100,97,116,97,61]])
+            val qrApi = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data="
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(qrApi + URLEncoder.encode(data, "UTF-8"))).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
             VoiceSpeaker.speak(context, "Ji sir, QR code screen par bana diya hai.")
             onUpdate("📱 QR Code Generated")
