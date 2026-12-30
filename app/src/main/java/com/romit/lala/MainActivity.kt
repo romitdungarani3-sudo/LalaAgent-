@@ -160,6 +160,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 909 && resultCode != RESULT_OK) {
+            Toast.makeText(this, "Owner Authentication Required!", Toast.LENGTH_SHORT).show()
+            finish()
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         updatePermissionBadges()

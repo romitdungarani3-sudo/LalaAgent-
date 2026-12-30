@@ -42,7 +42,7 @@ object AgentBrain {
         var isUnlocked = prefs.getBoolean("bot_unlocked", true)
 
         if (masterCode.isNotEmpty()) {
-            if (lower.contains("lock ho ja") || lower.contains("bot lock") || lower.contains("lock kar")) {
+            if (lower.contains("lock ho ja") || lower.contains("bot lock") || (lower.contains("lock kar") && !lower.contains("screen"))) {
                 prefs.edit().putBoolean("bot_unlocked", false).apply()
                 VoiceSpeaker.speak(context, "Ji malik, Lala AI lock ho gaya hai.")
                 onUpdate("🔒 Bot Locked by Master")
