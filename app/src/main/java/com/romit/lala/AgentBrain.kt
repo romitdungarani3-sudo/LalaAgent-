@@ -65,6 +65,20 @@ object AgentBrain {
             val nm = cleanGoal.replace(Regex("ab se|tera naam|naam rakh|hai|kar de", RegexOption.IGNORE_CASE), "").trim()
             if (nm.length in 2..15) { prefs.edit().putString("custom_bot_name", nm.lowercase()).apply(); VoiceSpeaker.speak(context, "Ab se mera naam $nm hai."); onUpdate("🤖 $nm"); return }
         }
+        if (lower.contains("air gesture") || lower.contains("hand control") || lower.contains("hath se")) {
+            val on = !lower.contains("off") && !lower.contains("band")
+            val svc = Intent(context, AirGestureService::class.java)
+            if (on) {
+                if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(svc) else context.startService(svc)
+                onUpdate("🖐️ Air Gesture ON")
+            } else {
+                context.stopService(svc)
+                VoiceSpeaker.speak(context, "Air gesture band kar diya hai sir.")
+                onUpdate("🖐️ Air Gesture OFF")
+            }
+            return
+        }
+
         if (lower.contains("wake word")) { val on = !lower.contains("off") && !lower.contains("band"); FloatingBubbleService.toggleWakeWord(on); onUpdate("🎙️ Wake Word"); return }
         if (lower.contains("so ja") || lower.contains("sleep assistant")) { FloatingBubbleService.toggleWakeWord(false); FloatingBubbleService.setAutoScroll(false); srv?.goHome(); VoiceSpeaker.speak(context, "Shubh ratri sir!"); onUpdate("😴 Sleeping"); return }
         if ((lower.contains("india") || lower.contains("dubai") || lower.contains("london") || lower.contains("ghana") || lower.contains("america")) && lower.contains("time")) {
