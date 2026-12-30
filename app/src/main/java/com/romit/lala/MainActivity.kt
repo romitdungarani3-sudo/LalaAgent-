@@ -30,7 +30,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        try { setContentView(R.layout.activity_main) } catch (e: Exception) { val tv = TextView(this); tv.text = "UI Error: ${e.message}"; setContentView(tv); return }
         VoiceSpeaker.init(this)
         btnAcc = findViewById(R.id.btnGrantAcc); btnOvr = findViewById(R.id.btnGrantOverlay); btnOtp = findViewById(R.id.btnGrantOtp)
         tvLog = findViewById(R.id.tvLog); tvLog.movementMethod = ScrollingMovementMethod(); tvLog.setTextIsSelectable(true)

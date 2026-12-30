@@ -13,24 +13,24 @@
             </LinearLayout>
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="14dp">
-                <Button android:id="@+id/btnGrantAcc" android:layout_width="0dp" android:layout_weight="1" android:layout_height="38dp" android:text="Screen" android:textSize="11sp" android:textStyle="bold" android:textColor="#E2E8F0" android:background="@drawable/bg_input_pill" android:layout_marginEnd="6dp"/>
-                <Button android:id="@+id/btnGrantOverlay" android:layout_width="0dp" android:layout_weight="1" android:layout_height="38dp" android:text="Bubble" android:textSize="11sp" android:textStyle="bold" android:textColor="#E2E8F0" android:background="@drawable/bg_input_pill" android:layout_marginEnd="6dp"/>
-                <Button android:id="@+id/btnGrantOtp" android:layout_width="0dp" android:layout_weight="1" android:layout_height="38dp" android:text="OTP" android:textSize="11sp" android:textStyle="bold" android:textColor="#E2E8F0" android:background="@drawable/bg_input_pill"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnGrantAcc" android:layout_width="0dp" android:layout_weight="1" android:layout_height="38dp" android:text="Screen" android:textSize="11sp" android:textStyle="bold" android:textColor="#E2E8F0" android:background="@drawable/bg_input_pill" android:layout_marginEnd="6dp"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnGrantOverlay" android:layout_width="0dp" android:layout_weight="1" android:layout_height="38dp" android:text="Bubble" android:textSize="11sp" android:textStyle="bold" android:textColor="#E2E8F0" android:background="@drawable/bg_input_pill" android:layout_marginEnd="6dp"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnGrantOtp" android:layout_width="0dp" android:layout_weight="1" android:layout_height="38dp" android:text="OTP" android:textSize="11sp" android:textStyle="bold" android:textColor="#E2E8F0" android:background="@drawable/bg_input_pill"/>
             </LinearLayout>
         </LinearLayout>
 
         <!-- PRIMARY HERO BUTTONS -->
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="12dp">
-            <Button android:id="@+id/btnStartBubble" android:layout_width="0dp" android:layout_weight="1.15" android:layout_height="52dp" android:text="✨ START ASSISTANT" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:background="@drawable/bg_btn_cyan" android:layout_marginEnd="8dp"/>
-            <Button android:id="@+id/btnSpeak" android:layout_width="0dp" android:layout_weight="1" android:layout_height="52dp" android:text="🎙️ TALK NOW" android:textColor="#090A0F" android:textSize="13sp" android:textStyle="bold" android:background="@drawable/bg_btn_gold"/>
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnStartBubble" android:layout_width="0dp" android:layout_weight="1.15" android:layout_height="52dp" android:text="✨ START ASSISTANT" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:background="@drawable/bg_btn_cyan" android:layout_marginEnd="8dp"/>
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSpeak" android:layout_width="0dp" android:layout_weight="1" android:layout_height="52dp" android:text="🎙️ TALK NOW" android:textColor="#090A0F" android:textSize="13sp" android:textStyle="bold" android:background="@drawable/bg_btn_gold"/>
         </LinearLayout>
 
         <!-- VOICE STUDIO & HANDS-FREE CARD -->
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_glass_card" android:orientation="vertical" android:padding="14dp" android:layout_marginBottom="12dp">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="VOICE &amp; LANGUAGE STUDIO (GUJ / HIN / ENG)" android:textColor="#FBBF24" android:textSize="11sp" android:textStyle="bold"/>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
-                <Button android:id="@+id/btnChooseVoice" android:layout_width="0dp" android:layout_weight="1.2" android:layout_height="42dp" android:text="🗣️ SELECT VOICE" android:textColor="#090A0F" android:textStyle="bold" android:textSize="11sp" android:background="@drawable/bg_btn_gold" android:layout_marginEnd="6dp"/>
-                <Button android:id="@+id/btnDownloadVoices" android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp" android:text="📥 DOWNLOAD" android:textColor="#38BDF8" android:textStyle="bold" android:textSize="11sp" android:background="@drawable/bg_input_pill"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnChooseVoice" android:layout_width="0dp" android:layout_weight="1.2" android:layout_height="42dp" android:text="🗣️ SELECT VOICE" android:textColor="#090A0F" android:textStyle="bold" android:textSize="11sp" android:background="@drawable/bg_btn_gold" android:layout_marginEnd="6dp"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnDownloadVoices" android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp" android:text="📥 DOWNLOAD" android:textColor="#38BDF8" android:textStyle="bold" android:textSize="11sp" android:background="@drawable/bg_input_pill"/>
             </LinearLayout>
             <Switch android:id="@+id/swWakeWord" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="🎙️ Hey Lala Continuous Hands-Free Mode" android:textColor="#E2E8F0" android:textSize="12sp" android:layout_marginTop="10dp"/>
         </LinearLayout>
@@ -40,11 +40,11 @@
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="AUTO-FORM MEMORY &amp; OWNER LOCK" android:textColor="#38BDF8" android:textSize="11sp" android:textStyle="bold"/>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
                 <EditText android:id="@+id/etApiKey" android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp" android:hint="Save Name, Address, Email for Auto-Form" android:textColor="#F8FAFC" android:textColorHint="#64748B" android:textSize="12sp" android:background="@drawable/bg_input_pill" android:paddingLeft="12dp" android:paddingRight="12dp" android:singleLine="true" android:layout_marginEnd="6dp"/>
-                <Button android:id="@+id/btnSaveKey" android:layout_width="78dp" android:layout_height="42dp" android:text="SAVE" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="11sp" android:background="@drawable/bg_btn_cyan"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSaveKey" android:layout_width="78dp" android:layout_height="42dp" android:text="SAVE" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="11sp" android:background="@drawable/bg_btn_cyan"/>
             </LinearLayout>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
                 <EditText android:id="@+id/etMasterCode" android:layout_width="0dp" android:layout_weight="1" android:layout_height="42dp" android:hint="Secret Voice Lock PIN" android:textColor="#F8FAFC" android:textColorHint="#64748B" android:textSize="12sp" android:background="@drawable/bg_input_pill" android:paddingLeft="12dp" android:paddingRight="12dp" android:singleLine="true" android:layout_marginEnd="6dp"/>
-                <Button android:id="@+id/btnSetMasterCode" android:layout_width="78dp" android:layout_height="42dp" android:text="LOCK" android:textColor="#090A0F" android:textStyle="bold" android:textSize="11sp" android:background="@drawable/bg_btn_gold"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnSetMasterCode" android:layout_width="78dp" android:layout_height="42dp" android:text="LOCK" android:textColor="#090A0F" android:textStyle="bold" android:textSize="11sp" android:background="@drawable/bg_btn_gold"/>
             </LinearLayout>
         </LinearLayout>
 
@@ -52,11 +52,11 @@
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_glass_card" android:orientation="vertical" android:padding="14dp" android:layout_marginBottom="12dp">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="FLOATING CHARACTER AVATAR &amp; SIZE" android:textColor="#FBBF24" android:textSize="11sp" android:textStyle="bold"/>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
-                <Button android:id="@+id/btnStyle1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:text="🤖" android:textSize="16sp" android:background="@drawable/bg_input_pill" android:layout_marginEnd="5dp"/>
-                <Button android:id="@+id/btnStyle2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:text="🎧" android:textSize="16sp" android:background="@drawable/bg_input_pill" android:layout_marginEnd="5dp"/>
-                <Button android:id="@+id/btnStyle3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:text="🔮" android:textSize="16sp" android:background="@drawable/bg_input_pill" android:layout_marginEnd="5dp"/>
-                <Button android:id="@+id/btnStyle4" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:text="🥟" android:textSize="16sp" android:background="@drawable/bg_input_pill" android:layout_marginEnd="5dp"/>
-                <Button android:id="@+id/btnPickPhoto" android:layout_width="0dp" android:layout_weight="1.2" android:layout_height="40dp" android:text="📷 PIC" android:textColor="#38BDF8" android:textSize="10sp" android:textStyle="bold" android:background="@drawable/bg_input_pill"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnStyle1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:text="🤖" android:textSize="16sp" android:background="@drawable/bg_input_pill" android:layout_marginEnd="5dp"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnStyle2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:text="🎧" android:textSize="16sp" android:background="@drawable/bg_input_pill" android:layout_marginEnd="5dp"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnStyle3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:text="🔮" android:textSize="16sp" android:background="@drawable/bg_input_pill" android:layout_marginEnd="5dp"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnStyle4" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:text="🥟" android:textSize="16sp" android:background="@drawable/bg_input_pill" android:layout_marginEnd="5dp"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/btnPickPhoto" android:layout_width="0dp" android:layout_weight="1.2" android:layout_height="40dp" android:text="📷 PIC" android:textColor="#38BDF8" android:textSize="10sp" android:textStyle="bold" android:background="@drawable/bg_input_pill"/>
             </LinearLayout>
             <SeekBar android:id="@+id/sbBubbleSize" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" android:progress="64" android:layout_marginTop="8dp"/>
         </LinearLayout>
