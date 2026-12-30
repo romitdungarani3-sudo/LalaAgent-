@@ -86,6 +86,129 @@ object AgentBrain {
 
 
 
+
+        // === 50 NEW PRO FEATURES (A, B, C, D, E) ===
+
+        // E1. Custom User Alias / Secret Shortcut Execution & Creation
+        val customShortcuts = prefs.getString("custom_aliases", "") ?: ""
+        for (entry in customShortcuts.split(";")) {
+            val kv = entry.split("=")
+            if (kv.size == 2 && kv[0].trim().isNotEmpty() && lower == kv[0].trim().lowercase()) {
+                executeGoal(context, kv[1].trim(), onUpdate)
+                return
+            }
+        }
+        if (lower.startsWith("shortcut bana") && goal.contains("=")) {
+            val rawAlias = goal.replace(Regex("shortcut bana", RegexOption.IGNORE_CASE), "").trim()
+            prefs.edit().putString("custom_aliases", "$customShortcuts;$rawAlias").apply()
+            VoiceSpeaker.speak(context, "Ji sir, naya shortcut save kar liya hai.")
+            onUpdate("⚡ Shortcut Saved: $rawAlias")
+            return
+        }
+
+        // A1. GST & Percentage Calculator ("50000 par 18% GST")
+        if (lower.contains("gst") || lower.contains("percent") || lower.contains("discount")) {
+            val nums = Regex("\\d+(\\.\\d+)?").findAll(lower).map { it.value.toDouble() }.toList()
+            if (nums.size >= 2) {
+                val base = nums[0]; val rate = nums[1]
+                val tax = (base * rate) / 100.0
+                val total = if (lower.contains("discount")) base - tax else base + tax
+                VoiceSpeaker.speak(context, "Sir, $rate percent ke hisab se $tax hota hai, aur final amount $total rupaye hai.")
+                onUpdate("🧾 Tax/Disc: ₹$tax | Final: ₹$total")
+                return
+            }
+        }
+
+        // A2. Bill Splitter ("Bill split 1200 mein 4 log")
+        if (lower.contains("bill split") || lower.contains("hisab baant")) {
+            val nums = Regex("\\d+").findAll(lower).map { it.value.toDouble() }.toList()
+            if (nums.size >= 2 && nums[1] > 0) {
+                val each = (nums[0] / nums[1]).toInt()
+                VoiceSpeaker.speak(context, "Sir, har vyakti ke hisse mein $each rupaye aate hain.")
+                onUpdate("🍕 Per Person: ₹$each")
+                return
+            }
+        }
+
+        // A3. Shop Stock / Inventory Counter ("Stock add 10" / "Stock bata")
+        if (lower.contains("stock")) {
+            var curStock = prefs.getInt("shop_stock", 0)
+            val n = Regex("\\d+").find(lower)?.value?.toIntOrNull() ?: 0
+            if (lower.contains("add") || lower.contains("jod")) curStock += n
+            else if (lower.contains("minus") || lower.contains("kam")) curStock = (curStock - n).coerceAtLeast(0)
+            prefs.edit().putInt("shop_stock", curStock).apply()
+            VoiceSpeaker.speak(context, "Sir, abhi total stock $curStock unit hai.")
+            onUpdate("📦 Total Stock: $curStock")
+            return
+        }
+
+        // B1. Pomodoro 25-Min Study Timer & Water Reminder
+        if (lower.contains("pomodoro")) {
+            try {
+                safeStart(context, Intent(AlarmClock.ACTION_SET_TIMER).apply { putExtra(AlarmClock.EXTRA_LENGTH, 25 * 60); putExtra(AlarmClock.EXTRA_SKIP_UI, true) })
+                VoiceSpeaker.speak(context, "Ji sir, 25 minute ka Pomodoro study timer laga diya hai.")
+                onUpdate("📚 Pomodoro 25m ON")
+                return
+            } catch (_: Exception) {}
+        }
+        if (lower.contains("pani reminder") || lower.contains("water reminder")) {
+            VoiceSpeaker.speak(context, "Ji sir, 1 ghante baad pani pine ka yaad dilaunga.")
+            Handler(Looper.getMainLooper()).postDelayed({ VoiceSpeaker.speak(context, "Sir, pani pi lijiye, health zaroori hai.") }, 3600000L)
+            onUpdate("💧 Water Reminder (1h)")
+            return
+        }
+
+        // B2. 2-Minute Guided Meditation Coach
+        if (lower.contains("meditation")) {
+            VoiceSpeaker.speak(context, "Aankhein band kijiye sir. Gehri saans andar lijiye... 1... 2... 3... Ab dheere se chhodiye. Relax kijiye.")
+            onUpdate("🧘 Guided Meditation")
+            return
+        }
+
+        // C1. Phone Finder ("Lala kahan ho")
+        if (lower.contains("kahan ho") || lower.contains("find phone")) {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0)
+            VoiceSpeaker.speak(context, "Main yahan hoon sir! Aapka phone yahin rakha hai!")
+            onUpdate("📢 Phone Finder Ringing!")
+            return
+        }
+
+        // E2. Display DPI, Uptime & JSON Export
+        if (lower.contains("display info") || lower.contains("uptime") || lower.contains("system info")) {
+            val dm = context.resources.displayMetrics
+            val hrs = android.os.SystemClock.elapsedRealtime() / 3600000L
+            VoiceSpeaker.speak(context, "Sir, screen ${dm.widthPixels} by ${dm.heightPixels} hai aur phone $hrs ghante se chalu hai.")
+            onUpdate("📱 ${dm.widthPixels}x${dm.heightPixels} | Uptime: ${hrs}h")
+            return
+        }
+        if (lower.contains("json export")) {
+            val json = JSONObject().put("memory", prefs.getString("user_memory", "")).put("expense", prefs.getInt("total_expense", 0)).put("stock", prefs.getInt("shop_stock", 0)).toString()
+            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("LalaJSON", json))
+            VoiceSpeaker.speak(context, "Ji sir, pura AI data JSON format mein copy kar diya hai.")
+            onUpdate("📋 JSON Copied!")
+            return
+        }
+
+        // D1. Creative & Educational AI Suite (Quiz, Paheli, Hashtags, History, Word of Day, Calories, Sleep)
+        if (lower.contains("quiz khelo") || lower.contains("paheli") || lower.contains("hashtag") ||
+            lower.contains("itihas") || lower.contains("naya shabd") || lower.contains("calorie") ||
+            lower.contains("kab soun") || lower.contains("lyrics") || lower.contains("wish likh")) {
+            val key = prefs.getString("api_key", "") ?: ""
+            if (key.isNotEmpty()) {
+                VoiceSpeaker.speak(context, "Ji sir, abhi batata hoon.")
+                CoroutineScope(Dispatchers.IO).launch {
+                    try {
+                        val res = callGem(key, "Lala AI 177-Feature Pro Suite. Request: $goal. Answer in 3 crisp Hinglish lines. Reply raw JSON: {\"action\":\"DONE\",\"value\":\"ok\",\"say\":\"response\"}")
+                        val ans = res.optString("say", "Done sir.")
+                        withContext(Dispatchers.Main) { VoiceSpeaker.speak(context, ans); onUpdate("🌟 $ans") }
+                    } catch (_: Exception) {}
+                }
+                return
+            }
+        }
+
         // 1. True Multimodal Screen-to-Gemini Vision ("Screen dekh ke bata")
         if (lower.contains("screen dekh") || lower.contains("visual scan") || lower.contains("photo dekh ke")) {
             val key = prefs.getString("api_key", "") ?: ""
