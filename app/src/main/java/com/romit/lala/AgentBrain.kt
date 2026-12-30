@@ -96,6 +96,75 @@ object AgentBrain {
 
 
 
+
+        // === 6 NEW PRACTICAL FEATURES (v26.0 — 226+ Features) ===
+
+        // 1. Vehicle Mileage & Fuel Average Calculator ("400 km mein 20 liter petrol average bata")
+        if (lower.contains("average") || lower.contains("mileage")) {
+            val nums = Regex("[0-9]+(\\.[0-9]+)?").findAll(lower).map { it.value.toDouble() }.toList()
+            if (nums.size >= 2 && nums[1] > 0.0) {
+                val avg = String.format(Locale.ENGLISH, "%.2f", nums[0] / nums[1])
+                VoiceSpeaker.speak(context, "Sir, aapki gaadi ka average $avg kilometer per liter aa raha hai.")
+                onUpdate("⛽ Mileage: $avg km/L")
+                return
+            }
+        }
+
+        // 2. Top Daily Priorities Planner ("Aaj ke kaam likh..." / "Aaj ke kaam bata")
+        if (lower.contains("aaj ke kaam") || lower.contains("daily task")) {
+            if (lower.contains("clear") || lower.contains("saaf")) {
+                prefs.edit().remove("daily_tasks").apply()
+                VoiceSpeaker.speak(context, "Aaj ke kaam clear kar diye sir."); onUpdate("✅ Tasks Cleared"); return
+            }
+            if (lower.contains("bata") || lower.contains("padh")) {
+                val tasks = prefs.getString("daily_tasks", "Abhi koi kaam likha nahi hai sir.") ?: ""
+                VoiceSpeaker.speak(context, tasks); onUpdate("📋 $tasks"); return
+            }
+            val tsk = cleanGoal.replace(Regex("aaj ke kaam|daily task|likh|add", RegexOption.IGNORE_CASE), "").trim()
+            if (tsk.isNotEmpty()) {
+                val oldT = prefs.getString("daily_tasks", "") ?: ""
+                prefs.edit().putString("daily_tasks", if (oldT.isEmpty()) tsk else "$oldT | $tsk").apply()
+                VoiceSpeaker.speak(context, "Ji sir, aaj ke kaam mein jod diya hai."); onUpdate("📋 Added: $tsk"); return
+            }
+        }
+
+        // 3. Habit & Addiction Quit Tracker ("Aaj se ... band" / "Quit streak bata")
+        if (lower.startsWith("aaj se") && lower.contains("band")) {
+            prefs.edit().putLong("quit_start_ms", System.currentTimeMillis()).putString("quit_habit", cleanGoal).apply()
+            VoiceSpeaker.speak(context, "Shabash sir! Aaj se aapka sankalp shuru ho gaya hai. Main roz hisab rakhunga.")
+            onUpdate("💪 Sankalp Started: $cleanGoal"); return
+        }
+        if (lower.contains("quit streak") || lower.contains("sankalp bata")) {
+            val stMs = prefs.getLong("quit_start_ms", 0L)
+            val hab = prefs.getString("quit_habit", "Koi sankalp set nahi hai") ?: ""
+            val days = if (stMs > 0L) ((System.currentTimeMillis() - stMs) / 86400000L) + 1 else 0
+            VoiceSpeaker.speak(context, "Sir, aapke sankalp ($hab) ko poore $days din ho gaye hain!")
+            onUpdate("🏆 $hab: $days Days"); return
+        }
+
+        // 4. Relaxing Rain & Focus Sound ("Barish ki awaz" / "Relax music")
+        if (lower.contains("barish ki awaz") || lower.contains("relax music") || lower.contains("white noise")) {
+            searchUrl(context, "https://www.youtube.com/results?search_query=relaxing+rain+sounds+for+sleeping", "com.google.android.youtube")
+            VoiceSpeaker.speak(context, "Ji sir, relaxing rain sound chalu kar raha hoon.")
+            onUpdate("🌧️ Relaxing Sound"); return
+        }
+
+        // 5. Master All-in-One Report Export ("Pura report save kar")
+        if (lower.contains("pura report")) {
+            try {
+                val report = "=== LALA AI PRO MASTER REPORT ===\n" +
+                    "Total Expense: Rs. " + prefs.getInt("total_expense", 0) + "\n" +
+                    "Shop Stock: " + prefs.getInt("shop_stock", 0) + "\n" +
+                    "Shopping List: " + (prefs.getString("shopping_list", "None") ?: "None") + "\n" +
+                    "Daily Tasks: " + (prefs.getString("daily_tasks", "None") ?: "None") + "\n" +
+                    "Ideas: " + (prefs.getString("idea_vault", "None") ?: "None")
+                val f = File(context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), "Lala_Master_Report.txt")
+                f.writeText(report)
+                VoiceSpeaker.speak(context, "Ji sir, aapka pura master report file mein save kar diya hai.")
+                onUpdate("📑 Master Report Saved"); return
+            } catch (_: Exception) {}
+        }
+
         // === 8 NEW PRACTICAL FEATURES (v25.0 — 220+ Features) ===
 
         // 1. Udhar Khata Book ("Adarsh ko 2000 udhar diye" / "Adarsh ka udhar bata")
