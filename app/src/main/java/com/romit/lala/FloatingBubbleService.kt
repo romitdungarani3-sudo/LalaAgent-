@@ -128,7 +128,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
                     }
                     MotionEvent.ACTION_MOVE -> {
                         bubbleParams.x = ix - (e.rawX - tx).toInt()
-                        bubbleParams.y = iy + (e.rawY - ty).toInt()
+                        bubbleParams.y = (iy + (e.rawY - ty).toInt()).coerceIn(-850, 850)
                         try { wm.updateViewLayout(bv, bubbleParams) } catch (_: Exception) {}
                         return true
                     }
@@ -435,7 +435,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
     private fun runFinalCommand(cmd: String) {
         animateCursor(540f, 850f)
         AgentBrain.executeGoal(this, cmd) { st ->
-            card.text = st
+            mainHandler.post { card.text = st }
             if (st.startsWith("Done") || st.startsWith("Error") || st.startsWith("Safety")) {
                 mainHandler.postDelayed({ if (liveTalkActive) activateBubbleForCommand(false) else { showSideCard(false); startPassiveWakeWordLoop() } }, 1800)
             }

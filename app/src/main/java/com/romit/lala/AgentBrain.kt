@@ -107,7 +107,7 @@ object AgentBrain {
         if (lower.contains("wallpaper bana") || lower.contains("image bana")) {
             val promptTxt = goal.replace(Regex("wallpaper bana|image bana|ek|mast|ka", RegexOption.IGNORE_CASE), "").trim().ifEmpty { "futuristic neon supercar 4k" }
             VoiceSpeaker.speak(context, "Ji sir, AI se $promptTxt ka wallpaper bana raha hoon.")
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://image.pollinations.ai/prompt/" + URLEncoder.encode(promptTxt, "UTF-8"))).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            safeStart(context, Intent(Intent.ACTION_VIEW, Uri.parse("https://image.pollinations.ai/prompt/" + URLEncoder.encode(promptTxt, "UTF-8"))).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
             onUpdate("🎨 AI Wallpaper: $promptTxt")
             return
         }
@@ -189,7 +189,7 @@ object AgentBrain {
             return
         }
         if (lower.contains("brightness")) {
-            context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            safeStart(context, Intent(Settings.ACTION_DISPLAY_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
             VoiceSpeaker.speak(context, "Ji sir, brightness settings khol di hain.")
             onUpdate("☀️ Display Settings")
             return
@@ -423,7 +423,7 @@ object AgentBrain {
         // 5. Quick Settings & Mobile Data Panel
         if (lower.contains("quick settings") || lower.contains("control panel") || lower.contains("mobile data") || lower.contains("hotspot")) {
             if (lower.contains("data") || lower.contains("hotspot")) {
-                context.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                safeStart(context, Intent(Settings.ACTION_WIRELESS_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
             } else {
                 srv?.openNotifications()
             }
@@ -494,7 +494,7 @@ object AgentBrain {
             VoiceSpeaker.speak(context, "Emergency SOS active sir! Siren chalu kar diya hai aur emergency message khol raha hoon.")
             val sosText = URLEncoder.encode("EMERGENCY SOS! Mujhe turant madad chahiye! (Sent via Lala AI Pro)", "UTF-8")
             val waSos = "https://wa.me/?text="
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$waSos$sosText")).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            safeStart(context, Intent(Intent.ACTION_VIEW, Uri.parse("$waSos$sosText")).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
             onUpdate("🆘 SOS EMERGENCY ACTIVE")
             return
         }
@@ -519,7 +519,7 @@ object AgentBrain {
         if (lower.contains("qr code") || lower.contains("qr bana")) {
             val data = goal.replace(Regex("qr code|qr|banao|bana|dikhao|mera", RegexOption.IGNORE_CASE), "").trim().ifEmpty { "Lala AI Pro User" }
             val qrApi = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data="
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(qrApi + URLEncoder.encode(data, "UTF-8"))).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            safeStart(context, Intent(Intent.ACTION_VIEW, Uri.parse(qrApi + URLEncoder.encode(data, "UTF-8"))).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
             VoiceSpeaker.speak(context, "Ji sir, QR code screen par bana diya hai.")
             onUpdate("📱 QR Code Generated")
             return
@@ -629,13 +629,13 @@ object AgentBrain {
         if (lower.contains("battery bachao") || lower.contains("power saver")) {
             val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
             am.setStreamVolume(AudioManager.STREAM_MUSIC, 2, 0)
-            context.startActivity(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            safeStart(context, Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
             VoiceSpeaker.speak(context, "Ji sir, Battery saver settings khol di hain.")
             onUpdate("🔋 Battery Saver")
             return
         }
         if (lower.contains("download") || lower.contains("file manager")) {
-            context.startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            safeStart(context, Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
             VoiceSpeaker.speak(context, "Ji sir, Downloads folder khol raha hoon.")
             onUpdate("📁 Downloads Opened")
             return
@@ -643,7 +643,7 @@ object AgentBrain {
 
         // 7. Multimodal Camera Vision Trigger ("Ye kya hai")
         if (lower.contains("ye kya hai") || lower.contains("bill padh") || lower.contains("photo dekh")) {
-            context.startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            safeStart(context, Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
             VoiceSpeaker.speak(context, "Ji sir, camera samne rakhiye, main dekh raha hoon.")
             onUpdate("👁️ Vision Camera Active")
             return
@@ -692,7 +692,7 @@ object AgentBrain {
         if (lower.contains("driving mode")) {
             val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
             am.setStreamVolume(AudioManager.STREAM_MUSIC, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0)
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=home")).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            safeStart(context, Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=home")).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
             VoiceSpeaker.speak(context, "Ji sir, Driving mode on.")
             onUpdate("Done: Driving Mode")
             return
@@ -805,7 +805,7 @@ object AgentBrain {
                     val finalNum = if (cleanNum.length == 10) "91$cleanNum" else cleanNum
                     VoiceSpeaker.speak(context, "Ji sir, WhatsApp par $contact ko message bhej raha hoon.")
                     val u = Uri.parse("https://wa.me/$finalNum?text=" + URLEncoder.encode(msg, "UTF-8"))
-                    context.startActivity(Intent(Intent.ACTION_VIEW, u).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); setPackage("com.whatsapp") })
+                    safeStart(context, Intent(Intent.ACTION_VIEW, u).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); setPackage("com.whatsapp") })
                     if (srv != null) Handler(Looper.getMainLooper()).postDelayed({ srv.clickByText("Send") }, 1800)
                     onUpdate("Done: WhatsApp -> $contact")
                     return
@@ -833,7 +833,7 @@ object AgentBrain {
         if (lower.contains("timer")) {
             val mins = (Regex("\\d+").find(lower)?.value?.toIntOrNull() ?: 5).coerceIn(1, 180)
             try {
-                context.startActivity(Intent(AlarmClock.ACTION_SET_TIMER).apply { putExtra(AlarmClock.EXTRA_LENGTH, mins * 60); putExtra(AlarmClock.EXTRA_SKIP_UI, true); addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                safeStart(context, Intent(AlarmClock.ACTION_SET_TIMER).apply { putExtra(AlarmClock.EXTRA_LENGTH, mins * 60); putExtra(AlarmClock.EXTRA_SKIP_UI, true); addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
                 VoiceSpeaker.speak(context, "Ji sir, $mins minute ka timer.")
                 onUpdate("Done: $mins min timer")
                 return
@@ -842,7 +842,7 @@ object AgentBrain {
         if (lower.contains("alarm")) {
             val hr = (Regex("\\d+").find(lower)?.value?.toIntOrNull() ?: 7).coerceIn(0, 23)
             try {
-                context.startActivity(Intent(AlarmClock.ACTION_SET_ALARM).apply { putExtra(AlarmClock.EXTRA_HOUR, hr); putExtra(AlarmClock.EXTRA_MINUTES, 0); addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                safeStart(context, Intent(AlarmClock.ACTION_SET_ALARM).apply { putExtra(AlarmClock.EXTRA_HOUR, hr); putExtra(AlarmClock.EXTRA_MINUTES, 0); addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
                 VoiceSpeaker.speak(context, "Ji sir, $hr baje ka alarm.")
                 onUpdate("Done: Alarm $hr")
                 return
@@ -860,7 +860,7 @@ object AgentBrain {
             val place = goal.replace(Regex("google|maps|map|par|ka|rasta|dikhao|dikha", RegexOption.IGNORE_CASE), "").trim()
             if (place.isNotEmpty()) {
                 VoiceSpeaker.speak(context, "Ji sir, $place ka rasta.")
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + URLEncoder.encode(place, "UTF-8"))).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                safeStart(context, Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + URLEncoder.encode(place, "UTF-8"))).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
                 onUpdate("Done: Maps")
                 return
             }
@@ -895,9 +895,9 @@ object AgentBrain {
                 return
             }
         }
-        if (lower.contains("camera") || lower.contains("selfie")) { context.startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }); onUpdate("Done: Camera"); return }
-        if (lower.contains("wifi")) { context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }); onUpdate("Done: Wi-Fi"); return }
-        if (lower.contains("bluetooth")) { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }); onUpdate("Done: Bluetooth"); return }
+        if (lower.contains("camera") || lower.contains("selfie")) { safeStart(context, Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }); onUpdate("Done: Camera"); return }
+        if (lower.contains("wifi")) { safeStart(context, Intent(Settings.ACTION_WIFI_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }); onUpdate("Done: Wi-Fi"); return }
+        if (lower.contains("bluetooth")) { safeStart(context, Intent(Settings.ACTION_BLUETOOTH_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }); onUpdate("Done: Bluetooth"); return }
         if (lower.contains("open") || lower.contains("khol")) {
             val app = goal.replace(Regex("open|kholo|khol|karo|kar", RegexOption.IGNORE_CASE), "").trim()
             if (app.isNotEmpty() && openApp(context, app)) {
@@ -990,6 +990,11 @@ object AgentBrain {
             }
         }
         return number
+    }
+
+
+    private fun safeStart(ctx: Context, i: Intent) {
+        try { ctx.startActivity(i.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }) } catch (_: Exception) {}
     }
 
     private fun makeDirectCall(ctx: Context, target: String): Boolean {
