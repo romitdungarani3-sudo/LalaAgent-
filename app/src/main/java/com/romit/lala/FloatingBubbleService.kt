@@ -108,7 +108,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
         val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         try { startForeground(1001, NotificationCompat.Builder(this, "lala_ai").setContentTitle("Lala AI Pro Active").setSmallIcon(R.drawable.ic_lala_launcher).setContentIntent(pi).setOngoing(true).build()) } catch (_: Exception) {}
     }
-    private fun scheduleAutoDock(); mainHandler.postDelayed(heartbeatTask, 900000L) { mainHandler.removeCallbacks(autoDockRunnable); if (!isActiveCommandMode) mainHandler.postDelayed(autoDockRunnable, 3000) }
+    private fun scheduleAutoDock() { mainHandler.removeCallbacks(autoDockRunnable); if (!isActiveCommandMode) mainHandler.postDelayed(autoDockRunnable, 3000) }
     private fun dockToEdge() { if (isActiveCommandMode || isDocked) return; isDocked = true; anim?.cancel(); card.visibility = View.GONE; val dp = getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).getInt("bubble_size", 58); bubbleParams.x = -(dp * resources.displayMetrics.density * 0.48f).toInt(); flContainer.alpha = 0.55f; try { wm.updateViewLayout(bv, bubbleParams) } catch (_: Exception) {} }
     private fun undockFromEdge() { mainHandler.removeCallbacks(autoDockRunnable); isDocked = false; flContainer.alpha = 1.0f; bubbleParams.x = 14; try { wm.updateViewLayout(bv, bubbleParams) } catch (_: Exception) {} }
     fun applyCustomAppearance() {

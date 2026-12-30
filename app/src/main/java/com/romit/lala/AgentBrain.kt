@@ -297,6 +297,9 @@ object AgentBrain {
         }
     }
 
+        }
+    }
+
     private fun findContactNumber(ctx: Context, target: String): String {
         var number = target.filter { it.isDigit() }
         if (number.length < 5 && ActivityCompat.checkSelfPermission(ctx, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
@@ -339,6 +342,4 @@ object AgentBrain {
             val cands = JSONObject(res).optJSONArray("candidates")
             if (cands == null || cands.length() == 0) throw Exception("Safety block")
             return extJson(cands.getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text"))
-        } finally { c.disconnect() }
-    }
-
+        } finally { c.disconnect()
