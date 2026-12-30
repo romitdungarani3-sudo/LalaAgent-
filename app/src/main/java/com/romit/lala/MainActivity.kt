@@ -74,7 +74,7 @@ class MainActivity : AppCompatActivity() {
             val svc = Intent(this, FloatingBubbleService::class.java); if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc) else startService(svc); moveTaskToBack(true)
         }
         findViewById<Button>(R.id.btnSpeak).setOnClickListener {
-            startActivity(Intent(this, VoiceBridgeActivity::class.java)); return@setOnClickListener
+            startActivity(Intent(this, VoiceBridgeActivity::class.java).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK) }); return@setOnClickListener
             val sr = android.speech.SpeechRecognizer.createSpeechRecognizer(this)
             sr.setRecognitionListener(object : android.speech.RecognitionListener {
                 override fun onReadyForSpeech(b: Bundle?) {}
