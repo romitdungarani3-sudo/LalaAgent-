@@ -341,3 +341,4 @@ object AgentBrain {
             return extJson(cands.getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text"))
         } finally { c.disconnect() }
     }
+
