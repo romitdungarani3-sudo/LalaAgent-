@@ -1438,6 +1438,62 @@ object AgentBrain {
             onUpdate("Done: Driving Mode")
             return
         }
+        // === 6 NEW PRACTICAL FEATURES (v29.0 — 244+ Features) ===
+        if (lower.contains("budget")) {
+            val amt = Regex("[0-9]+").find(lower)?.value?.toIntOrNull() ?: 0
+            if (amt > 0) {
+                prefs.edit().putInt("daily_budget", amt).apply()
+                VoiceSpeaker.speak(context, "Ji sir, daily budget $amt rupaye set kar diya hai.")
+                onUpdate("💳 Daily Budget: ₹$amt")
+            } else {
+                val b = prefs.getInt("daily_budget", 0)
+                VoiceSpeaker.speak(context, "Sir, aapka budget $b rupaye set hai."); onUpdate("💳 Budget: ₹$b")
+            }
+            return
+        }
+        if (lower.contains("deep focus") || lower.contains("padhai mode")) {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            try { am.ringerMode = AudioManager.RINGER_MODE_SILENT } catch (_: Exception) {}
+            srv?.goHome()
+            safeStart(context, Intent(AlarmClock.ACTION_SET_TIMER).apply { putExtra(AlarmClock.EXTRA_LENGTH, 25 * 60); putExtra(AlarmClock.EXTRA_SKIP_UI, true) })
+            VoiceSpeaker.speak(context, "Deep focus mode active sir! Phone silent aur 25 minute ka timer shuru.")
+            onUpdate("🎯 Deep Focus Mode (25m)"); return
+        }
+        if (lower.contains("feet") || lower.contains("pound") || lower.contains("fahrenheit")) {
+            val n = Regex("[0-9]+(\\.[0-9]+)?").find(lower)?.value?.toDoubleOrNull() ?: 1.0
+            val ans = when {
+                lower.contains("feet") -> String.format(Locale.ENGLISH, "%.2f feet", n * 3.28084)
+                lower.contains("pound") -> String.format(Locale.ENGLISH, "%.2f pounds", n * 2.20462)
+                else -> String.format(Locale.ENGLISH, "%.1f Fahrenheit", (n * 9.0 / 5.0) + 32.0)
+            }
+            VoiceSpeaker.speak(context, "Sir, iska jawab $ans hota hai."); onUpdate("📏 Result: $ans"); return
+        }
+        if (lower.contains("so ja") || lower.contains("sleep assistant")) {
+            FloatingBubbleService.toggleWakeWord(false)
+            FloatingBubbleService.setAutoScroll(false)
+            srv?.goHome()
+            VoiceSpeaker.speak(context, "Shubh ratri sir! Wake word band kar diya hai, main so raha hoon.")
+            onUpdate("😴 Lala Sleeping..."); return
+        }
+        if (lower.startsWith("vault save") && cleanGoal.contains("=")) {
+            val kv = cleanGoal.replace(Regex("vault save", RegexOption.IGNORE_CASE), "").trim().split("=", limit = 2)
+            if (kv.size == 2) {
+                prefs.edit().putString("vault_" + kv[0].trim().lowercase(), kv[1].trim()).apply()
+                VoiceSpeaker.speak(context, "Ji sir, secure vault mein save kar liya hai."); onUpdate("🔐 Vault Saved"); return
+            }
+        }
+        if (lower.startsWith("vault bata")) {
+            val kName = cleanGoal.replace(Regex("vault bata", RegexOption.IGNORE_CASE), "").trim().lowercase()
+            val secret = prefs.getString("vault_$kName", "Vault mein is naam se kuch nahi hai sir.") ?: ""
+            VoiceSpeaker.speak(context, secret); onUpdate("🔐 $kName: $secret"); return
+        }
+        if (lower.contains("quiz score")) {
+            var qSc = prefs.getInt("quiz_score", 0)
+            if (lower.contains("badha") || lower.contains("add")) qSc += 10
+            prefs.edit().putInt("quiz_score", qSc).apply()
+            VoiceSpeaker.speak(context, "Sir, aapka total quiz score $qSc points hai."); onUpdate("🏆 Quiz Score: $qSc"); return
+        }
+
         if (lower.startsWith("yaad rakh") || lower.startsWith("remember") || lower.startsWith("note likh")) {
             val fact = goal.replace(Regex("yaad rakh|remember|note likh|ke", RegexOption.IGNORE_CASE), "").trim()
             val old = prefs.getString("user_memory", "") ?: ""
