@@ -66,5 +66,15 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/lala_widget_info"/>
         </receiver>
+        <service
+            android:name=".LalaTileService"
+            android:icon="@drawable/ic_lala_launcher"
+            android:label="Lala AI Pro"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
     </application>
 </manifest>

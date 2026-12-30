@@ -90,6 +90,88 @@ object AgentBrain {
 
 
 
+
+        // === 8 NEW WORLD-CLASS FEATURES (v22.0) ===
+
+        // 1. Emergency Fake Call ("Fake call laga")
+        if (lower.contains("fake call")) {
+            VoiceSpeaker.speak(context, "Ji sir, 5 second mein fake incoming call aayega.")
+            onUpdate("📞 Fake Call in 5s...")
+            Handler(Looper.getMainLooper()).postDelayed({
+                try {
+                    val uri = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE)
+                    val r = android.media.RingtoneManager.getRingtone(context, uri)
+                    r?.play()
+                    VoiceSpeaker.speak(context, "Incoming call from Boss Office!")
+                    Handler(Looper.getMainLooper()).postDelayed({ try { r?.stop() } catch (_: Exception) {} }, 8000L)
+                } catch (_: Exception) {}
+            }, 5000L)
+            return
+        }
+
+        // 2. Battery Temperature & Health Guard ("Battery temperature bata")
+        if (lower.contains("temperature") || lower.contains("garam")) {
+            val intentBat = context.registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val tempTenths = intentBat?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 300) ?: 300
+            val tempC = tempTenths / 10.0
+            val alert = if (tempC > 42.0) "Warning sir! Phone zyada garam hai." else "Temperature normal hai sir."
+            VoiceSpeaker.speak(context, "Sir, battery temperature $tempC degree Celsius hai. $alert")
+            onUpdate("🌡️ Temp: ${tempC}°C")
+            return
+        }
+
+        // 3. Business Idea Vault ("Idea save kar..." / "Mere ideas bata")
+        if (lower.startsWith("idea save") || lower.startsWith("idea likh")) {
+            val idea = cleanGoal.replace(Regex("idea save kar|idea save|idea likh", RegexOption.IGNORE_CASE), "").trim()
+            val dt = SimpleDateFormat("dd-MM", Locale.ENGLISH).format(Date())
+            val oldIdeas = prefs.getString("idea_vault", "") ?: ""
+            prefs.edit().putString("idea_vault", "$oldIdeas\n💡 [$dt] $idea").apply()
+            VoiceSpeaker.speak(context, "Ji sir, aapka business idea vault mein save kar liya hai.")
+            onUpdate("💡 Idea Saved!")
+            return
+        }
+        if (lower.contains("mere ideas") || lower.contains("idea bata")) {
+            val ideas = prefs.getString("idea_vault", "Abhi koi idea save nahi hai sir.") ?: ""
+            VoiceSpeaker.speak(context, ideas.takeLast(220))
+            onUpdate("💡 $ideas")
+            return
+        }
+
+        // 4. Personal Relationship CRM ("CRM save Romit = Best friend" / "CRM bata Romit")
+        if (lower.startsWith("crm save") && cleanGoal.contains("=")) {
+            val raw = cleanGoal.replace(Regex("crm save", RegexOption.IGNORE_CASE), "").trim()
+            val kv = raw.split("=", limit = 2)
+            if (kv.size == 2) {
+                prefs.edit().putString("crm_" + kv[0].trim().lowercase(), kv[1].trim()).apply()
+                VoiceSpeaker.speak(context, "Ji sir, ${kv[0].trim()} ki detail CRM mein save kar li hai.")
+                onUpdate("👤 CRM Saved: ${kv[0].trim()}")
+                return
+            }
+        }
+        if (lower.startsWith("crm bata")) {
+            val person = cleanGoal.replace(Regex("crm bata", RegexOption.IGNORE_CASE), "").trim().lowercase()
+            val info = prefs.getString("crm_$person", "Is naam ki koi detail save nahi hai sir.") ?: ""
+            VoiceSpeaker.speak(context, "Sir, $person ke baare mein ye likha hai: $info")
+            onUpdate("👤 $person: $info")
+            return
+        }
+
+        // 5. Real-Time Voice Dubbing / Two-Way Interpreter ("Dubbing bol ke...")
+        if (lower.startsWith("dubbing") || lower.startsWith("english mein bol")) {
+            val phrase = cleanGoal.replace(Regex("dubbing mode|dubbing|english mein bol", RegexOption.IGNORE_CASE), "").trim()
+            val key = (prefs.getString("api_key", "") ?: "").trim()
+            if (key.isNotEmpty() && phrase.isNotEmpty()) {
+                CoroutineScope(Dispatchers.IO).launch {
+                    try {
+                        val res = callGem(key, "Translate this into natural spoken English only: $phrase. Reply raw JSON: {\"action\":\"DONE\",\"value\":\"ok\",\"say\":\"english translation\"}")
+                        val eng = res.optString("say", phrase)
+                        withContext(Dispatchers.Main) { VoiceSpeaker.speak(context, eng); onUpdate("🗣️ Dubbed: $eng") }
+                    } catch (_: Exception) {}
+                }
+                return
+            }
+        }
+
         // === NEXT-GEN JARVIS LEVEL 6 FEATURES (v21.0) ===
 
         // 1. Live Screen Text Copy ("Screen text copy")
