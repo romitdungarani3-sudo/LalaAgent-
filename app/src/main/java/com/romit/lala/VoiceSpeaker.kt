@@ -32,8 +32,10 @@ object VoiceSpeaker {
 
     fun speak(ctx: Context, txt: String) {
         if (txt.isBlank()) return
+        val cleanSpoken = txt.replace(Regex("https?://\\S+"), "link").replace(Regex("[^\\w\\s.,!?₹%-]"), " ").replace(Regex("\\s+"), " ").trim()
+        if (cleanSpoken.isEmpty()) return
         if (tts == null) { pending = txt; init(ctx); return }
-        if (ready) val safeTxt = txt.take(3500); tts?.speak(safeTxt, TextToSpeech.QUEUE_FLUSH, null, "tts") else pending = txt
+        if (ready) val safeTxt = cleanSpoken.take(3500); tts?.speak(safeTxt, TextToSpeech.QUEUE_FLUSH, null, "tts") else pending = txt
     }
 
     fun shutdown() { try { tts?.stop(); tts?.shutdown(); tts = null; ready = false } catch (_: Exception) {} }
