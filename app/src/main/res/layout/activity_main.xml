@@ -26,9 +26,9 @@
 
         <!-- AI ENGINE & SECURITY GLASS CARD -->
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_glass_card" android:orientation="vertical" android:padding="16dp" android:layout_marginBottom="14dp">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="AI NEURAL KEY (GROQ / GEMINI)" android:textColor="#38BDF8" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.08"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="FREE BUILT-IN AI ENGINE (NO API KEY NEEDED)" android:textColor="#38BDF8" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.08"/>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
-                <EditText android:id="@+id/etApiKey" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:hint="Paste gsk_... or AIza... Key" android:textColor="#F8FAFC" android:textColorHint="#64748B" android:textSize="13sp" android:background="@drawable/bg_input_pill" android:paddingLeft="12dp" android:paddingRight="12dp" android:singleLine="true" android:layout_marginEnd="8dp"/>
+                <EditText android:id="@+id/etApiKey" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:hint="100% Free Unlimited AI Active ✓" android:textColor="#F8FAFC" android:textColorHint="#64748B" android:textSize="13sp" android:background="@drawable/bg_input_pill" android:paddingLeft="12dp" android:paddingRight="12dp" android:singleLine="true" android:layout_marginEnd="8dp"/>
                 <Button android:id="@+id/btnSaveKey" android:layout_width="86dp" android:layout_height="44dp" android:text="SAVE" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="12sp" android:background="@drawable/bg_btn_cyan"/>
             </LinearLayout>
 
