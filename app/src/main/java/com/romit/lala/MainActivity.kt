@@ -40,7 +40,6 @@ class MainActivity : AppCompatActivity() {
         val km = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
         if (false) {
             @Suppress("DEPRECATION")
-            km.createConfirmDeviceCredentialIntent("Lala AI Owner Lock", "Verify Fingerprint or PIN")?.let { @Suppress("DEPRECATION") startActivityForResult(it, 909) }
         }
         setContentView(R.layout.activity_main); VoiceSpeaker.init(this)
         btnAcc = findViewById(R.id.btnGrantAcc); btnOvr = findViewById(R.id.btnGrantOverlay); btnOtp = findViewById(R.id.btnGrantOtp)
@@ -124,7 +123,6 @@ class MainActivity : AppCompatActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 909) { isBioVerified = true; return }
     }
     override fun onResume() {
         super.onResume()
