@@ -8,6 +8,7 @@ import android.media.*
 import android.net.*
 import android.os.*
 import android.provider.*
+import android.view.KeyEvent
 import androidx.core.app.ActivityCompat
 import kotlinx.coroutines.*
 import org.json.*
@@ -57,6 +58,51 @@ object AgentBrain {
         if (lower.contains("battery setting") || lower.contains("background lock")) {
             safeStart(context, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
             VoiceSpeaker.speak(context, "Battery optimization setting khol di hai sir, Lala AI ko Dont Optimize par rakhein."); onUpdate("🔋 Battery Whitelist"); return
+        }
+
+        // === v37.0: CONTEXT-AWARE IN-APP SEARCH, VIDEO PAUSE/PLAY & MINUTE SEEK (BHAGAV) ===
+        val curPkg = srv?.getCurrentPackage() ?: ""
+
+        // 1. Video Stop / Pause / Play ("stop kar", "pause", "roko", "play kar", "chalu kar")
+        if (lower == "stop" || lower.contains("stop kar") || lower.contains("pause") || lower.contains("roko") || lower == "play" || lower.contains("play kar")) {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
+            am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
+            VoiceSpeaker.speak(context, "Ji sir."); onUpdate("⏯️ Play / Pause"); return
+        }
+
+        // 2. Video Forward / Rewind by Minutes ("2 minute bhagav", "5 min aage", "10 minute piche")
+        if (lower.contains("bhagav") || lower.contains("bhagao") || lower.contains("aage") || lower.contains("forward") || lower.contains("piche") || lower.contains("rewind")) {
+            val mins = (Regex("[0-9]+").find(lower)?.value?.toIntOrNull() ?: 1).coerceIn(1, 30)
+            val isBack = lower.contains("piche") || lower.contains("rewind")
+            if (srv != null) {
+                val tapX = if (isBack) 220f else 860f
+                val taps = (mins * 6).coerceIn(2, 40) // Double-tap + rapid 10s skips
+                CoroutineScope(Dispatchers.Main).launch {
+                    srv.tapXY(tapX, 550f)
+                    delay(120)
+                    repeat(taps) { srv.tapXY(tapX, 550f); delay(95) }
+                }
+                VoiceSpeaker.speak(context, "$mins minute ${if (isBack) "piche" else "aage"} kar diya hai sir.")
+                onUpdate("⏩ ${if (isBack) "-" else "+"}${mins}m"); return
+            }
+        }
+
+        // 3. Context-Aware Search inside CURRENTLY OPEN APP ("search kar Gujarati garba")
+        if ((lower.startsWith("search") || lower.startsWith("sarch") || lower.contains("search kar") || lower.contains("sarch kar")) && !lower.contains("google")) {
+            val q = cleanGoal.replace(Regex("youtube|par|mein|search|sarch|karo|kar|car", RegexOption.IGNORE_CASE), " ").trim().replace(Regex("\\s+"), " ")
+            if (q.isNotEmpty()) {
+                if (curPkg.contains("youtube") || lower.contains("youtube")) {
+                    searchUri(context, Uri.Builder().scheme("https").authority("youtube.com").appendPath("results").appendQueryParameter("search_query", q).build(), "com.google.android.youtube")
+                    VoiceSpeaker.speak(context, "YouTube par $q search kar raha hoon sir.")
+                    onUpdate("▶️ YT: $q"); return
+                } else if (srv != null) {
+                    srv.clickByText("Search")
+                    Handler(Looper.getMainLooper()).postDelayed({ srv.typeText(q) }, 650)
+                    VoiceSpeaker.speak(context, "Is app mein $q search kar raha hoon sir.")
+                    onUpdate("🔍 App Search: $q"); return
+                }
+            }
         }
 
         if (lower.contains("cloud backup") || lower.contains("hisab share") || lower.contains("backup bhej")) {
