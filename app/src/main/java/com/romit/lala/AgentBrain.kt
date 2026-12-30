@@ -30,11 +30,12 @@ import java.util.Locale
 object AgentBrain {
 
     private var activeJob: Job? = null
-    private val blocked = listOf("com.google.android.apps.nbu.paisa.user", "com.phonepe.app", "net.one97.paytm", "in.org.npci.upiapp")
+    private val blocked = listOf("com.google.android.apps.nbu.paisa.user", "com.phonepe.app", "net.one97.paytm", "in.org.npci.upiapp", "in.gov.uidai.mAadhaarPlus", "com.mobikwik_new")
 
     fun executeGoal(context: Context, goal: String, onUpdate: (String) -> Unit) {
         VoiceSpeaker.init(context)
-        val lower = goal.lowercase()
+        val cleanGoal = goal.trim().take(600)
+        val lower = cleanGoal.lowercase()
         val srv = AgentAccessibilityService.instance
         val prefs = context.getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE)
 
@@ -153,7 +154,7 @@ object AgentBrain {
         // A2. Bill Splitter ("Bill split 1200 mein 4 log")
         if (lower.contains("bill split") || lower.contains("hisab baant")) {
             val nums = Regex("\\d+").findAll(lower).map { it.value.toDouble() }.toList()
-            if (nums.size >= 2 && nums[1] > 0) {
+            if (nums.size >= 2 && nums[1] > 0.0) {
                 val each = (nums[0] / nums[1]).toInt()
                 VoiceSpeaker.speak(context, "Sir, har vyakti ke hisse mein $each rupaye aate hain.")
                 onUpdate("🍕 Per Person: ₹$each")
@@ -1203,7 +1204,8 @@ object AgentBrain {
                         "DONE" -> { withContext(Dispatchers.Main) { onUpdate("Done: $say") }; break }
                     }
                     delay(320)
-                } catch (e: Exception) {
+                } catch (e: CancellationException) { throw e }
+                catch (e: Exception) {
                     withContext(Dispatchers.Main) { onUpdate("Error: " + e.message) }; break
                 }
             }

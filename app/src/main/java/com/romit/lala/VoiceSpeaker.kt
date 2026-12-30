@@ -26,11 +26,12 @@ object VoiceSpeaker {
     fun setVoiceStyle(ctx: Context, pitch: Float, rate: Float) {
         ctx.getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).edit()
             .putFloat("tts_pitch", pitch).putFloat("tts_rate", rate).apply()
-        tts?.setPitch(pitch)
-        tts?.setSpeechRate(rate)
+        tts?.setPitch(pitch.coerceIn(0.5f, 2.0f))
+        tts?.setSpeechRate(rate.coerceIn(0.5f, 2.0f))
     }
 
     fun speak(ctx: Context, txt: String) {
+        if (txt.isBlank()) return
         if (tts == null) { pending = txt; init(ctx); return }
         if (ready) val safeTxt = txt.take(3500); tts?.speak(safeTxt, TextToSpeech.QUEUE_FLUSH, null, "tts") else pending = txt
     }

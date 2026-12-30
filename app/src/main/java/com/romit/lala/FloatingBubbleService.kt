@@ -233,7 +233,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
 
     private fun dockToEdge() {
         if (isActiveCommandMode || isDocked) return
-        isDocked = true
+        isDocked = true; anim?.cancel()
         card.visibility = View.GONE
         val sizeDp = getSharedPreferences("LalaPrefs", Context.MODE_PRIVATE).getInt("bubble_size", 58)
         val halfPx = -(sizeDp * resources.displayMetrics.density * 0.48f).toInt()
@@ -383,7 +383,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
                 return
             }
 
-            if (g > 2.3f && System.currentTimeMillis() - lastShake > 2000 && !isActiveCommandMode) {
+            if (g > 2.75f && System.currentTimeMillis() - lastShake > 2000 && !isActiveCommandMode) {
                 lastShake = System.currentTimeMillis(); wakeUpScreen(); activateBubbleForCommand(true)
             }
         }

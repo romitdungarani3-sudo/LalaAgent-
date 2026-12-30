@@ -19,13 +19,14 @@
         </intent>
     </queries>
     <application
+        android:hardwareAccelerated="true"
         android:name=".LalaApp"
         android:allowBackup="true"
         android:icon="@drawable/ic_lala_launcher"
         android:roundIcon="@drawable/ic_lala_launcher"
         android:label="Lala AI Pro"
         android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar">
-        <activity android:name=".MainActivity" android:exported="true">
+        <activity android:name=".MainActivity" android:screenOrientation="portrait" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
