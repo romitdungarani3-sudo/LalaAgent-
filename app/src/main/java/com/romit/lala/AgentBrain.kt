@@ -149,6 +149,30 @@ object AgentBrain {
             VoiceSpeaker.speak(context, "Done bhai, photo delete kari didho!"); onUpdate("🗑️ Deleted"); return
         }
 
+        // === v40.0: BHAVISH-STYLE PDF/DOCUMENT WHATSAPP AUTO-SENDER & STEP NARRATION ===
+        if ((lower.contains("document") || lower.contains("pdf") || lower.contains("aadhaar") || lower.contains("pan card") || lower.contains("file")) && (lower.contains("bhej") || lower.contains("send"))) {
+            val cleaned = cleanGoal.replace(Regex("ye|dono|document|pdf|aadhaar|pan|card|file|ko|par|whatsapp|bhej|do|send|jaldi", RegexOption.IGNORE_CASE), " ").trim().replace(Regex("\\s+"), " ")
+            val targetName = cleaned.split(" ").firstOrNull { it.length >= 2 } ?: ""
+            val dlDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            val latestPdf = dlDir?.listFiles()?.filter { it.isFile && (it.name.endsWith(".pdf", true) || it.name.endsWith(".jpg", true)) }?.maxByOrNull { it.lastModified() }
+            if (latestPdf != null && targetName.isNotEmpty()) {
+                val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".fileprovider", latestPdf)
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = if (latestPdf.name.endsWith(".pdf", true)) "application/pdf" else "image/*"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    setPackage("com.whatsapp")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                safeStart(context, sendIntent)
+                VoiceSpeaker.speak(context, "$targetName ko document bhej raha hoon!")
+                onUpdate("📄 $targetName ko PDF bhej raha hoon...")
+                if (srv != null) {
+                    Handler(Looper.getMainLooper()).postDelayed({ srv.clickByText("Search"); Handler(Looper.getMainLooper()).postDelayed({ srv.typeText(targetName) }, 600) }, 1400)
+                }
+                return
+            }
+        }
+
         if (lower.contains("cloud backup") || lower.contains("hisab share") || lower.contains("backup bhej")) {
             val txt = "Lala AI Backup\nExpense: Rs." + prefs.getInt("total_expense", 0) + "\nBudget: Rs." + prefs.getInt("daily_budget", 0) + "\nStock: " + prefs.getInt("shop_stock", 0) + "\nMemory: " + (prefs.getString("user_memory", "None") ?: "None")
             safeStart(context, Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, txt) }, "Save Backup"))

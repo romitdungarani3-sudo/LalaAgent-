@@ -56,10 +56,10 @@ class FloatingBubbleService : Service(), SensorEventListener {
         wm = getSystemService(WINDOW_SERVICE) as WindowManager; sm = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sm?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
         val flag = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
-        ev = View(this); val bd = GradientDrawable().apply { setColor(Color.TRANSPARENT); setStroke(10, Color.parseColor("#0A84FF")); cornerRadius = 65f }
+        ev = View(this); val bd = GradientDrawable().apply { setColor(Color.TRANSPARENT); setStroke(14, Color.parseColor("#0A84FF")); cornerRadius = 65f }
         ev.background = bd; ev.visibility = View.GONE
         wm.addView(ev, WindowManager.LayoutParams(-1, -1, flag, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT))
-        anim = ValueAnimator.ofArgb(Color.parseColor("#0A84FF"), Color.parseColor("#BF5AF2"), Color.parseColor("#FF375F"), Color.parseColor("#30D158"), Color.parseColor("#0A84FF")).apply { duration = 2200; repeatCount = ValueAnimator.INFINITE; addUpdateListener { bd.setStroke(10, it.animatedValue as Int) } }
+        anim = ValueAnimator.ofArgb(Color.parseColor("#0A84FF"), Color.parseColor("#BF5AF2"), Color.parseColor("#FF375F"), Color.parseColor("#30D158"), Color.parseColor("#0A84FF")).apply { duration = 2200; repeatCount = ValueAnimator.INFINITE; addUpdateListener { bd.setStroke(14, it.animatedValue as Int) } }
         cursorView = TextView(this).apply { text = "↖️"; textSize = 24f; visibility = View.GONE }
         cursorParams = WindowManager.LayoutParams(-2, -2, flag, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; x = 500; y = 900 }
         wm.addView(cursorView, cursorParams)
@@ -111,7 +111,7 @@ class FloatingBubbleService : Service(), SensorEventListener {
             2 -> { flContainer.setBackgroundResource(R.drawable.bg_bubble_2); btn.text = "🎧" }
             3 -> { flContainer.setBackgroundResource(R.drawable.bg_bubble_3); btn.text = "🔮" }
             5 -> { flContainer.setBackgroundResource(R.drawable.bg_bubble_4); prefs.getString("bubble_photo", null)?.let { p -> if (File(p).exists()) BitmapFactory.decodeFile(p, BitmapFactory.Options().apply { inSampleSize = 4 })?.let { ivPhoto.setImageBitmap(it); ivPhoto.visibility = View.VISIBLE; btn.visibility = View.GONE } } }
-            else -> { flContainer.setBackgroundResource(R.drawable.bg_bubble_4); btn.text = "L"; btn.setTextColor(Color.parseColor("#F59E0B")) }
+            else -> { flContainer.setBackgroundResource(R.drawable.bg_bubble_4); btn.text = "🥟" }
         }
     }
     fun animateCursor(tx: Float, ty: Float) { cursorView.visibility = View.VISIBLE; cursorParams.x = tx.toInt(); cursorParams.y = ty.toInt(); try { wm.updateViewLayout(cursorView, cursorParams) } catch (_: Exception) {}; mainHandler.postDelayed({ cursorView.visibility = View.GONE }, 1000) }

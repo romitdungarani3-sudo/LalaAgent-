@@ -19,6 +19,7 @@ class VoiceBridgeActivity : Activity() {
                 override fun onError(e: Int) { FloatingBubbleService.updateCard(""); finishAndRemoveTask() }
                 override fun onResults(r: Bundle?) {
                     val cmd = r?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim() ?: ""
+                    if (cmd.equals("bas", true) || cmd.equals("bus", true)) { FloatingBubbleService.updateCard(""); finishAndRemoveTask(); return }
                     if (cmd.isNotEmpty()) {
                         FloatingBubbleService.updateCard(cmd)
                         AgentBrain.executeGoal(applicationContext, cmd, { st -> FloatingBubbleService.updateCard(st) })
